@@ -1,10 +1,14 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'backup/backup_services.dart';
+import 'backup/cloud_backup_service.dart';
 import 'data/habit_repository.dart';
 import 'domain/app_settings.dart';
+import 'screens/backup_scheduler.dart';
 import 'screens/home_shell.dart';
 import 'state/app_clock.dart';
+import 'state/backup_cubit.dart';
 import 'state/habits_cubit.dart';
 import 'state/settings_cubit.dart';
 import 'theme.dart';
@@ -16,9 +20,17 @@ Future<void> main() async {
 }
 
 class NeonHabitApp extends StatelessWidget {
-  const NeonHabitApp({super.key, required this.repository, this.clock});
+  const NeonHabitApp({
+    super.key,
+    required this.repository,
+    this.clock,
+    this.backupService,
+  });
 
   final HabitRepository repository;
+
+  /// Defaults to Google Drive on Android and iCloud on iPhone.
+  final CloudBackupService? backupService;
 
   /// Defaults to the real clock; tests pass a fixed one.
   final AppClock? clock;
@@ -33,6 +45,15 @@ class NeonHabitApp extends StatelessWidget {
       providers: [
         BlocProvider(create: (_) => HabitsCubit(repository)),
         BlocProvider(create: (_) => SettingsCubit(repository)),
+        BlocProvider(
+          create: (context) => BackupCubit(
+            service: backupService ?? platformBackupService(),
+            repository: repository,
+            habits: context.read<HabitsCubit>(),
+            settings: context.read<SettingsCubit>(),
+            clock: context.read<AppClock>(),
+          )..start(),
+        ),
       ],
       child: BlocSelector<SettingsCubit, AppSettings, Color>(
         selector: (s) => s.accent,
@@ -42,7 +63,7 @@ class NeonHabitApp extends StatelessWidget {
           theme: buildTheme(accent),
           darkTheme: buildTheme(accent),
           themeMode: ThemeMode.dark,
-          home: const HomeShell(),
+          home: const BackupScheduler(child: HomeShell()),
         ),
       ),
     ),

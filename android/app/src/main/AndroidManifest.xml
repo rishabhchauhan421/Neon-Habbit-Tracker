@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Cloud backup talks to Google Drive. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="neon_habit_tracker"
         android:name="${applicationName}"

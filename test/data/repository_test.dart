@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neon_habit_tracker/backup/backup_schedule.dart';
 import 'package:neon_habit_tracker/data/habit_repository.dart';
 import 'package:neon_habit_tracker/data/sample_habits.dart';
 import 'package:neon_habit_tracker/domain/app_settings.dart';
@@ -73,6 +74,42 @@ void main() {
           expect(k.compareTo('2026-11-28') <= 0, isTrue, reason: '${h.id} $k');
         }
       }
+    });
+  });
+
+  group('backup prefs', () {
+    test('default to off, never backed up, not connected', () async {
+      final repo = await makeRepo();
+      expect(repo.loadBackupFrequency(), BackupFrequency.off);
+      expect(repo.loadLastBackup(), isNull);
+      expect(repo.loadBackupAccount(), isNull);
+    });
+
+    test('survive a restart, and can be cleared', () async {
+      final repo = await makeRepo();
+      final at = DateTime(2026, 11, 28, 9, 15);
+      await repo.saveBackupFrequency(BackupFrequency.weekly);
+      await repo.saveLastBackup(at);
+      await repo.saveBackupAccount('me@example.com');
+      final again = await reopenRepo();
+      expect(again.loadBackupFrequency(), BackupFrequency.weekly);
+      expect(again.loadLastBackup(), at);
+      expect(again.loadBackupAccount(), 'me@example.com');
+      await again.saveLastBackup(null);
+      await again.saveBackupAccount(null);
+      expect(again.loadLastBackup(), isNull);
+      expect(again.loadBackupAccount(), isNull);
+    });
+
+    test('unreadable values fall back safely', () async {
+      final repo = await makeRepo(
+        initial: {
+          HabitRepository.kBackupFrequency: 'hourly',
+          HabitRepository.kBackupLast: 'not a date',
+        },
+      );
+      expect(repo.loadBackupFrequency(), BackupFrequency.off);
+      expect(repo.loadLastBackup(), isNull);
     });
   });
 }

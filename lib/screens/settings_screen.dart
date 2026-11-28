@@ -1,8 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../backup/backup_schedule.dart';
 import '../data/sample_habits.dart';
 import '../state/app_clock.dart';
+import '../state/backup_cubit.dart';
 import '../state/habits_cubit.dart';
 import '../state/settings_cubit.dart';
 import '../theme.dart';
@@ -81,6 +83,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+          const _BackupGroup(),
           _Group(
             label: 'YOUR DATA',
             children: [
@@ -117,6 +120,160 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Opt-in cloud backup: connect, schedule, back up now, restore.
+class _BackupGroup extends StatelessWidget {
+  const _BackupGroup();
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.watch<BackupCubit>().state;
+    final cubit = context.read<BackupCubit>();
+    final now = context.read<AppClock>().now;
+    if (!b.supported) {
+      return const _Group(
+        label: 'BACKUP',
+        children: [
+          _Row(
+            title: 'Cloud backup',
+            subtitle: 'Available in the Android and iPhone apps',
+          ),
+        ],
+      );
+    }
+    final last = b.lastBackupAt;
+    return _Group(
+      label: 'BACKUP',
+      children: [
+        _Row(
+          title: b.providerName,
+          subtitle: b.connected
+              ? (b.account == b.providerName ? 'Connected' : b.account)
+              : 'Off. Your habits stay on this phone.',
+          value: b.activity == BackupActivity.connecting
+              ? 'Connecting…'
+              : (b.connected ? 'Disconnect' : 'Connect'),
+          onTap: b.busy
+              ? null
+              : () async {
+                  if (!b.connected) {
+                    await cubit.connect();
+                    return;
+                  }
+                  final ok = await confirm(
+                    context,
+                    title: 'Disconnect ${b.providerName}?',
+                    message:
+                        'Automatic backups stop. Your last backup stays in '
+                        '${b.providerName}, so you can restore it later.',
+                    action: 'Disconnect',
+                  );
+                  if (ok) await cubit.disconnect();
+                },
+        ),
+        _Row(
+          title: 'Automatic backup',
+          subtitle: b.frequency == BackupFrequency.off
+              ? 'Only when you tap Back up now'
+              : 'When you open the app, if the last backup is older than a '
+                    '${b.frequency == BackupFrequency.daily ? 'day' : 'week'}',
+          value: b.frequency.label,
+          onTap: b.busy ? null : () => _pickFrequency(context, b.frequency),
+        ),
+        _Row(
+          title: 'Back up now',
+          subtitle: b.activity == BackupActivity.backingUp
+              ? 'Backing up…'
+              : b.lastError ??
+                    (last == null
+                        ? 'No backup yet'
+                        : 'Last backup: ${backupTimeLabel(last, now)}'),
+          trailing: b.activity == BackupActivity.backingUp
+              ? const _Spinner()
+              : const Icon(Icons.cloud_upload_outlined, color: Neon.muted),
+          onTap: b.busy ? null : cubit.backUpNow,
+        ),
+        _Row(
+          title: 'Restore from backup',
+          subtitle: 'Replaces the habits on this phone',
+          trailing:
+              b.activity == BackupActivity.checking ||
+                  b.activity == BackupActivity.restoring
+              ? const _Spinner()
+              : const Icon(Icons.cloud_download_outlined, color: Neon.muted),
+          onTap: b.busy ? null : () => _restore(context),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickFrequency(
+    BuildContext context,
+    BackupFrequency current,
+  ) async {
+    final cubit = context.read<BackupCubit>();
+    final picked = await showModalBottomSheet<BackupFrequency>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: Text(
+                  'Automatic backup',
+                  style: AppFonts.display(size: 20),
+                ),
+              ),
+              for (final f in BackupFrequency.values)
+                ListTile(
+                  title: Text(f.label, style: AppFonts.body(size: 15)),
+                  trailing: f == current
+                      ? Icon(
+                          Icons.check_rounded,
+                          color: Theme.of(context).colorScheme.primary,
+                        )
+                      : null,
+                  onTap: () => Navigator.pop(context, f),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null) await cubit.setFrequency(picked);
+  }
+
+  Future<void> _restore(BuildContext context) async {
+    final cubit = context.read<BackupCubit>();
+    final now = context.read<AppClock>().now;
+    final remote = await cubit.findBackup();
+    if (remote == null || !context.mounted) return;
+    final ok = await confirm(
+      context,
+      title: 'Restore backup?',
+      message:
+          'The backup from ${backupTimeLabel(remote.modifiedAt, now)} '
+          'replaces every habit and setting on this phone.',
+      action: 'Restore',
+    );
+    if (ok) await cubit.restore();
+  }
+}
+
+class _Spinner extends StatelessWidget {
+  const _Spinner();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    width: 20,
+    height: 20,
+    child: CircularProgressIndicator(strokeWidth: 2),
+  );
 }
 
 class _Group extends StatelessWidget {

@@ -8,7 +8,7 @@ A dark, neon-glow habit tracker built with Flutter, following the "Neon Habit Tr
 - **Log a value**: big stepper with +/−, quick add, "Hit target", a note, and a live timer for habits measured in minutes or hours.
 - **Week**: a 7-day grid per habit (done, partial, missed, upcoming), a week score, and earlier weeks.
 - **Insights**: current and best streak, completion, this month, all time, a 20-week heatmap (tap a day to edit), a 7/30/90-day completion trend, best weekdays, and streak history.
-- **Settings**: glow colour, week start day, reminders and celebrations switches, archived habits, sample habits, and erase all.
+- **Settings**: glow colour, week start day, reminders and celebrations switches, optional cloud backup (Google Drive on Android, iCloud on iPhone; off unless you turn it on, then daily or weekly), archived habits, sample habits, and erase all. See [docs/cloud-backup.md](docs/cloud-backup.md) for how it works and the one-time Google Cloud and Apple setup.
 - **New habit** (4 steps): Tick or Measurable and Build or Quit; name, icon and glow; unit, optional daily target, and a goal of every day, N days a week (1 to 6) or N days a month (1 to 28); category and reminder time and days.
 
 ### Goals and streaks
@@ -23,6 +23,7 @@ State management uses [flutter_bloc](https://pub.dev/packages/flutter_bloc):
 - `HabitRepository` (data layer) reads and writes habits and settings with `shared_preferences`.
 - `HabitsCubit` owns the habit list (add, edit, log, archive, delete, samples) and saves every change.
 - `SettingsCubit` owns the Settings screen preferences.
+- `BackupCubit` owns optional cloud backup: connect, Off/Daily/Weekly schedule, back up now and restore, over a `CloudBackupService` (Google Drive or iCloud).
 - `AppClock` provides "today", so tests can freeze time.
 - `Habit` and `AppSettings` are immutable (`equatable`), and every update emits a new state.
 - `HabitStats` holds the pure streak, completion and trend logic.
@@ -32,7 +33,7 @@ State management uses [flutter_bloc](https://pub.dev/packages/flutter_bloc):
 ```sh
 flutter pub get
 flutter run            # Android, iOS or web
-flutter test           # 169 tests
+flutter test           # 269 tests
 flutter test --coverage
 ```
 
@@ -41,10 +42,11 @@ flutter test --coverage
 - `test/logic`: dates and stats, covering daily, weekly and monthly streaks, month and year boundaries, week-start setting, completion, trends.
 - `test/models`: `Habit` done/progress rules, immutable updates, JSON round trip and loading older saves.
 - `test/state`: `HabitsCubit` and `SettingsCubit` with `bloc_test`, including persistence.
+- `test/backup`: backup file format, schedule rules, Drive REST calls (with `MockClient`), Google sign-in and iCloud services with fakes.
 - `test/data`: repository round trips, corrupt data, sample data.
-- `test/screens`: widget tests for every screen and flow: Today (rows, filters, past days, celebrations, options), the New habit flow (every step, weekly and monthly bounds, custom unit and category, editing), Log (stepper, quick add, notes, timer), Week, Insights and Settings, plus navigation and restart.
+- `test/screens`: widget tests for every screen and flow: Today (rows, filters, past days, celebrations, options), the New habit flow (every step, weekly and monthly bounds, custom unit and category, editing), Log (stepper, quick add, notes, timer), Week, Insights and Settings (including backup: connect, schedule, back up, restore, disconnect, resume), plus navigation and restart.
 
-Line coverage is about 98%.
+Line coverage is about 97%. The thin wrappers around the Google Sign-In and iCloud plugins are the untested part; they need a device.
 
 ## Project layout
 
@@ -60,6 +62,8 @@ lib/
   logic/stats.dart             streaks, completion, trends
   state/habits_cubit.dart      habit list state
   state/settings_cubit.dart    settings state
+  state/backup_cubit.dart      cloud backup state
+  backup/                      backup file, schedule, Drive and iCloud services
   state/app_clock.dart         "today"
   widgets/neon.dart            shared neon UI pieces
   screens/                     one file per screen

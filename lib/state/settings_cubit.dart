@@ -18,6 +18,9 @@ class SettingsCubit extends Cubit<AppSettings> {
 
   void setCelebrations(bool value) => _set(state.copyWith(celebrations: value));
 
+  /// Swaps in restored settings.
+  void replace(AppSettings settings) => _set(settings);
+
   void _set(AppSettings next) {
     if (next == state) return;
     emit(next);
