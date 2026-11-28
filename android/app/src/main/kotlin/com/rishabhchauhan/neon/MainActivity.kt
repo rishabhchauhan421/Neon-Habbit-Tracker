@@ -1,4 +1,4 @@
-package com.neonhabit.neon_habit_tracker
+package com.rishabhchauhan.neon
 
 import io.flutter.embedding.android.FlutterActivity
 
