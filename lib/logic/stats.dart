@@ -8,11 +8,15 @@ class StreakRun {
   final DateTime start;
   final DateTime end;
 
-  /// In days for daily habits, in weeks for weekly goals.
+  /// In days for daily habits, weeks for weekly goals, months for monthly.
   final int length;
 }
 
 /// Streaks, completion and trends for one habit, as of [today].
+///
+/// Daily habits count streaks in days. Weekly and monthly goals ("N days a
+/// week / month") count streaks in periods: a period counts once it has
+/// [Habit.goalDays] done days, and the current period never breaks a streak.
 class HabitStats {
   HabitStats(this.habit, DateTime today, {this.weekStartsMonday = true})
     : today = dateOnly(today);
@@ -33,9 +37,45 @@ class HabitStats {
     return f.isAfter(today) ? today : f;
   }
 
-  /// "day" or "week": what a streak counts.
-  String get streakUnit => habit.isWeekly ? 'week' : 'day';
+  /// "day", "week" or "month": what a streak counts.
+  String get streakUnit => switch (habit.goal) {
+    GoalKind.daily => 'day',
+    GoalKind.weekly => 'week',
+    GoalKind.monthly => 'month',
+  };
 
+  // ---- Periods (weekly and monthly goals) -------------------------------
+
+  /// First day of the period holding [d].
+  DateTime periodStart(DateTime d) =>
+      habit.isMonthly ? startOfMonth(d) : _week(d);
+
+  DateTime nextPeriod(DateTime start) =>
+      habit.isMonthly ? addMonths(start, 1) : addDays(start, 7);
+
+  DateTime previousPeriod(DateTime start) =>
+      habit.isMonthly ? addMonths(start, -1) : addDays(start, -7);
+
+  /// Last day of the period that starts at [start].
+  DateTime periodEnd(DateTime start) => addDays(nextPeriod(start), -1);
+
+  /// Done days in the period starting at [start], up to today.
+  int doneInPeriod(DateTime start) {
+    var n = 0;
+    final end = nextPeriod(start);
+    for (
+      var d = start;
+      d.isBefore(end) && !d.isAfter(today);
+      d = addDays(d, 1)
+    ) {
+      if (habit.isDoneOn(d)) n++;
+    }
+    return n;
+  }
+
+  bool periodMet(DateTime start) => doneInPeriod(start) >= habit.goalDays;
+
+  /// Done days in the 7 days starting at [weekStart], up to today.
   int doneInWeek(DateTime weekStart) {
     var n = 0;
     for (var i = 0; i < 7; i++) {
@@ -46,19 +86,40 @@ class HabitStats {
     return n;
   }
 
+  /// Done days in the calendar month holding [d], up to today.
+  int doneInMonth(DateTime d) {
+    var n = 0;
+    final start = startOfMonth(d);
+    final end = addMonths(start, 1);
+    for (
+      var x = start;
+      x.isBefore(end) && !x.isAfter(today);
+      x = addDays(x, 1)
+    ) {
+      if (habit.isDoneOn(x)) n++;
+    }
+    return n;
+  }
+
   bool weekMet(DateTime weekStart) => doneInWeek(weekStart) >= habit.weeklyDays;
 
+  /// Progress toward the goal in the period holding [d]: "3 of 10".
+  ({int done, int goal}) periodProgress(DateTime d) =>
+      (done: doneInPeriod(periodStart(d)), goal: habit.goalDays);
+
+  // ---- Streaks ----------------------------------------------------------
+
   /// Current streak. Today not being done yet never breaks it; nor does
-  /// the current week for weekly goals.
+  /// the current week or month for periodic goals.
   int get currentStreak {
-    if (habit.isWeekly) {
-      final first = _week(firstDay);
-      var ws = _week(today);
-      var n = weekMet(ws) ? 1 : 0;
-      ws = addDays(ws, -7);
-      while (!ws.isBefore(first) && weekMet(ws)) {
+    if (habit.isPeriodic) {
+      final first = periodStart(firstDay);
+      var p = periodStart(today);
+      var n = periodMet(p) ? 1 : 0;
+      p = previousPeriod(p);
+      while (!p.isBefore(first) && periodMet(p)) {
         n++;
-        ws = addDays(ws, -7);
+        p = previousPeriod(p);
       }
       return n;
     }
@@ -86,14 +147,15 @@ class HabitStats {
       len = 0;
     }
 
-    if (habit.isWeekly) {
-      final last = _week(today);
-      for (var ws = _week(firstDay); !ws.isAfter(last); ws = addDays(ws, 7)) {
-        if (weekMet(ws)) {
-          start ??= ws;
-          end = addDays(ws, 6).isAfter(today) ? today : addDays(ws, 6);
+    if (habit.isPeriodic) {
+      final last = periodStart(today);
+      for (var p = periodStart(firstDay); !p.isAfter(last); p = nextPeriod(p)) {
+        if (periodMet(p)) {
+          start ??= p;
+          final e = periodEnd(p);
+          end = e.isAfter(today) ? today : e;
           len++;
-        } else if (ws != last) {
+        } else if (p != last) {
           close();
         }
       }
@@ -120,26 +182,25 @@ class HabitStats {
     return r.isEmpty ? null : r.last.start;
   }
 
-  int get totalDone =>
-      habit.log.keys.where((k) => habit.isDoneOn(parseDayKey(k))).length;
+  // ---- Totals -----------------------------------------------------------
 
-  int get doneThisMonth => habit.log.keys.where((k) {
+  int get totalDone => habit.log.keys.where((k) {
     final d = parseDayKey(k);
-    return d.year == today.year &&
-        d.month == today.month &&
-        !d.isAfter(today) &&
-        habit.isDoneOn(d);
+    return !d.isAfter(today) && habit.isDoneOn(d);
   }).length;
 
-  /// Share of days (or weekly goal slots) hit since the habit started.
+  int get doneThisMonth => doneInMonth(today);
+
+  /// Share of days (or goal slots for weekly and monthly goals) hit since
+  /// the habit started.
   double get completionRate {
-    if (habit.isWeekly) {
-      final last = _week(today);
+    if (habit.isPeriodic) {
+      final last = periodStart(today);
       var hit = 0;
       var need = 0;
-      for (var ws = _week(firstDay); !ws.isAfter(last); ws = addDays(ws, 7)) {
-        hit += math.min(doneInWeek(ws), habit.weeklyDays);
-        need += habit.weeklyDays;
+      for (var p = periodStart(firstDay); !p.isAfter(last); p = nextPeriod(p)) {
+        hit += math.min(doneInPeriod(p), habit.goalDays);
+        need += habit.goalDays;
       }
       return need == 0 ? 0 : hit / need;
     }
@@ -180,3 +241,6 @@ class HabitStats {
     });
   }
 }
+
+/// "1 day", "3 weeks".
+String plural(int n, String unit) => '$n $unit${n == 1 ? '' : 's'}';

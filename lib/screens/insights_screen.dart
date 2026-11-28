@@ -1,11 +1,15 @@
 import 'dart:math' as math;
 
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/dates.dart';
 import '../logic/stats.dart';
 import '../models/habit.dart';
-import '../state/habit_store.dart';
+import '../domain/app_settings.dart';
+import '../state/app_clock.dart';
+import '../state/habits_cubit.dart';
+import '../state/settings_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
 import 'habit_actions.dart';
@@ -25,8 +29,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
-    final habits = store.active;
+    final habitsState = context.watch<HabitsCubit>().state;
+    final settings = context.watch<SettingsCubit>().state;
+    final today = context.read<AppClock>().today;
+    final habits = habitsState.active;
     if (habits.isEmpty) {
       return SafeArea(
         child: Padding(
@@ -52,8 +58,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
       orElse: () => habits.first,
     );
     final c = h.color;
-    final stats = store.stats(h);
-    final today = store.today;
+    final stats = settings.stats(h, today);
     final streak = stats.currentStreak;
     final since = stats.currentStreakStart;
     final unit = stats.streakUnit;
@@ -140,7 +145,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      _kv('Best streak', '${stats.bestStreak} ${unit}s'),
+                      _kv('Best streak', plural(stats.bestStreak, unit)),
                       const SizedBox(height: 12),
                       _kv(
                         'Running since',
@@ -229,7 +234,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          _BestDays(stats: stats, color: c, monday: store.weekStartsMonday),
+          _BestDays(stats: stats, color: c, monday: settings.weekStartsMonday),
           const SizedBox(height: 16),
           _StreakHistory(stats: stats, color: c),
         ],
@@ -278,10 +283,10 @@ class _Heatmap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
+    final settings = context.watch<SettingsCubit>().state;
     final today = stats.today;
     final first = stats.firstDay;
-    final start = addDays(store.weekStart(today), -7 * (_weeks - 1));
+    final start = addDays(settings.weekStart(today), -7 * (_weeks - 1));
     final c = habit.color;
     return NeonCard(
       child: Column(
@@ -349,7 +354,9 @@ class _Heatmap extends StatelessWidget {
                                     ? null
                                     : () => habit.isMeasurable
                                           ? openLog(context, habit, d)
-                                          : store.toggleTick(habit, d),
+                                          : context
+                                                .read<HabitsCubit>()
+                                                .toggleTick(habit.id, d),
                                 child: AspectRatio(
                                   aspectRatio: 1,
                                   child: Container(
@@ -552,7 +559,11 @@ class _StreakHistory extends StatelessWidget {
     final top = [...runs]..sort((a, b) => b.length.compareTo(a.length));
     final shown = top.take(5).toList();
     final best = shown.isEmpty ? 1 : shown.first.length;
-    final unit = stats.streakUnit == 'week' ? 'w' : 'd';
+    final unit = switch (stats.streakUnit) {
+      'week' => 'w',
+      'month' => 'mo',
+      _ => 'd',
+    };
     return NeonCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

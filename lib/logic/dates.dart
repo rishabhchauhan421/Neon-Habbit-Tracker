@@ -76,3 +76,11 @@ String fmtNum(double v) {
   }
   return s;
 }
+
+DateTime startOfMonth(DateTime d) => DateTime(d.year, d.month, 1);
+
+/// Adds [n] calendar months to a first-of-month date.
+DateTime addMonths(DateTime d, int n) => DateTime(d.year, d.month + n, 1);
+
+/// Number of days in the month holding [d].
+int daysInMonth(DateTime d) => DateTime(d.year, d.month + 1, 0).day;

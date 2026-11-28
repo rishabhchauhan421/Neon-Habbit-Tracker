@@ -1,8 +1,12 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/dates.dart';
 import '../models/habit.dart';
-import '../state/habit_store.dart';
+import '../domain/app_settings.dart';
+import '../state/app_clock.dart';
+import '../state/habits_cubit.dart';
+import '../state/settings_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
 
@@ -26,12 +30,13 @@ class _WeekScreenState extends State<WeekScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
+    final habitsState = context.watch<HabitsCubit>().state;
+    final settings = context.watch<SettingsCubit>().state;
+    final today = context.read<AppClock>().today;
     final accent = Theme.of(context).colorScheme.primary;
-    final today = store.today;
-    final start = addDays(store.weekStart(today), 7 * _offset);
+    final start = addDays(settings.weekStart(today), 7 * _offset);
     final end = addDays(start, 6);
-    final habits = store.active;
+    final habits = habitsState.active;
     final elapsed = List.generate(
       7,
       (i) => addDays(start, i),
@@ -133,11 +138,18 @@ class _WeekScreenState extends State<WeekScreen> {
           for (final h in habits) ...[
             Builder(
               builder: (context) {
-                final stats = store.stats(h);
+                final stats = settings.stats(h, today);
                 final done = stats.doneInWeek(start);
-                final count = h.isWeekly
-                    ? '$done of ${h.weeklyDays} · weekly goal'
-                    : '$done of 7 days';
+                final String count;
+                if (h.isMonthly) {
+                  final m = end.isAfter(today) ? today : end;
+                  count =
+                      '${stats.doneInMonth(m)} of ${h.monthlyDays} in ${shortMonth(m.month)}';
+                } else if (h.isWeekly) {
+                  count = '$done of ${h.weeklyDays} · weekly goal';
+                } else {
+                  count = '$done of 7 days';
+                }
                 return NeonBox(
                   radius: 18,
                   padding: const EdgeInsets.all(14),

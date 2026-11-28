@@ -1,11 +1,16 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/dates.dart';
+import '../logic/stats.dart';
 import '../models/habit.dart';
-import '../state/habit_store.dart';
+import '../domain/app_settings.dart';
+import '../state/app_clock.dart';
+import '../state/habits_cubit.dart';
+import '../state/settings_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
 
@@ -31,7 +36,7 @@ class _LogScreenState extends State<LogScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_value == null) {
-      final h = StoreScope.of(context).byId(widget.habitId);
+      final h = context.read<HabitsCubit>().state.byId(widget.habitId);
       if (h != null) {
         _value = h.valueOn(widget.day);
         _note.text = h.notes[dayKey(widget.day)] ?? '';
@@ -86,21 +91,23 @@ class _LogScreenState extends State<LogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
+    final habitsState = context.watch<HabitsCubit>().state;
+    final settings = context.watch<SettingsCubit>().state;
+    final today = context.read<AppClock>().today;
     final accent = Theme.of(context).colorScheme.primary;
-    final h = store.byId(widget.habitId);
+    final h = habitsState.byId(widget.habitId);
     if (h == null) {
       return const Scaffold(body: Center(child: Text('Habit not found')));
     }
     final c = h.color;
     final v = _value ?? 0;
     final t = h.target;
-    final isToday = sameDay(widget.day, store.today);
+    final isToday = sameDay(widget.day, today);
     final pct = t == null || t <= 0
         ? (v > 0 ? 100 : 0)
         : math.min(100, (100 * v / t).round());
     final left = t == null ? 0.0 : t - v;
-    final stats = store.stats(h);
+    final stats = settings.stats(h, today);
 
     return Scaffold(
       body: SafeArea(
@@ -248,14 +255,18 @@ class _LogScreenState extends State<LogScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              h.isWeekly ? 'Weekly goal' : 'Current streak',
+                              h.isMonthly
+                                  ? 'Monthly goal'
+                                  : h.isWeekly
+                                  ? 'Weekly goal'
+                                  : 'Current streak',
                               style: AppFonts.body(color: Neon.muted),
                             ),
                           ),
                           Text(
-                            h.isWeekly
-                                ? '${stats.doneInWeek(store.weekStart(widget.day))} of ${h.weeklyDays} days'
-                                : '${stats.currentStreak} days',
+                            h.isPeriodic
+                                ? '${stats.periodProgress(widget.day).done} of ${h.goalDays} days'
+                                : plural(stats.currentStreak, 'day'),
                             style: AppFonts.display(
                               size: 15,
                               weight: FontWeight.w600,
@@ -271,7 +282,12 @@ class _LogScreenState extends State<LogScreen> {
               PrimaryButton(
                 label: 'Save ${fmtNum(v)} ${h.unit}',
                 onPressed: () {
-                  store.setValue(h, widget.day, v, note: _note.text);
+                  context.read<HabitsCubit>().setValue(
+                    h.id,
+                    widget.day,
+                    v,
+                    note: _note.text,
+                  );
                   Navigator.pop(context);
                 },
               ),

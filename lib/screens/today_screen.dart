@@ -1,8 +1,12 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/dates.dart';
 import '../models/habit.dart';
-import '../state/habit_store.dart';
+import '../domain/app_settings.dart';
+import '../state/app_clock.dart';
+import '../state/habits_cubit.dart';
+import '../state/settings_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
 import 'habit_actions.dart';
@@ -33,18 +37,19 @@ class _TodayScreenState extends State<TodayScreen> {
     _ => h.category == _filter,
   };
 
-  void _act(HabitStore store, Habit h, DateTime day) {
-    final before = store.doneCount(day);
+  void _act(Habit h, DateTime day) {
+    final cubit = context.read<HabitsCubit>();
+    final before = cubit.state.doneCount(day);
     if (h.isMeasurable) {
-      store.increment(h, day);
+      cubit.increment(h.id, day);
     } else {
-      store.toggleTick(h, day);
+      cubit.toggleTick(h.id, day);
     }
-    final total = store.active.length;
-    if (store.celebrations &&
+    final total = cubit.state.active.length;
+    if (context.read<SettingsCubit>().state.celebrations &&
         before < total &&
-        store.doneCount(day) == total &&
-        sameDay(day, store.today)) {
+        cubit.state.doneCount(day) == total &&
+        sameDay(day, context.read<AppClock>().today)) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -57,22 +62,26 @@ class _TodayScreenState extends State<TodayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
+    final habitsState = context.watch<HabitsCubit>().state;
+    final settings = context.watch<SettingsCubit>().state;
+    final today = context.read<AppClock>().today;
     final accent = Theme.of(context).colorScheme.primary;
-    final today = store.today;
     final day = _day ?? today;
-    final active = store.active;
+    final active = habitsState.active;
     final filters = [
       'All',
-      ...store.categories,
+      ...habitsState.categories,
       if (active.any((h) => h.isQuit)) _quitting,
     ];
     if (!filters.contains(_filter)) _filter = 'All';
     final shown = active.where(_matches).toList();
-    final done = store.doneCount(day);
+    final done = habitsState.doneCount(day);
     final total = active.length;
     final left = total - done;
-    final streak = store.longestActiveStreak;
+    final streak = habitsState.longestActiveStreak(
+      today,
+      weekStartsMonday: settings.weekStartsMonday,
+    );
     final isToday = sameDay(day, today);
 
     return SafeArea(
@@ -203,13 +212,16 @@ class _TodayScreenState extends State<TodayScreen> {
             const SizedBox(height: 12),
           ],
           if (active.isEmpty)
-            _EmptyState(onAdd: widget.onAddHabit, onSamples: store.loadSamples)
+            _EmptyState(
+              onAdd: widget.onAddHabit,
+              onSamples: () => context.read<HabitsCubit>().loadSamples(today),
+            )
           else
             for (final h in shown) ...[
               _HabitTile(
                 habit: h,
                 day: day,
-                onAct: () => _act(store, h, day),
+                onAct: () => _act(h, day),
                 onOpen: () => h.isMeasurable
                     ? openLog(context, h, day)
                     : widget.onOpenInsights(h.id),
@@ -236,11 +248,12 @@ class _WeekStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
+    final habitsState = context.watch<HabitsCubit>().state;
+    final settings = context.watch<SettingsCubit>().state;
+    final today = context.read<AppClock>().today;
     final accent = Theme.of(context).colorScheme.primary;
-    final today = store.today;
-    final start = store.weekStart(today);
-    final total = store.active.length;
+    final start = settings.weekStart(today);
+    final total = habitsState.active.length;
     return Row(
       children: [
         for (var i = 0; i < 7; i++) ...[
@@ -252,7 +265,7 @@ class _WeekStrip extends StatelessWidget {
                 final future = d.isAfter(today);
                 final on = sameDay(d, selected);
                 final isToday = sameDay(d, today);
-                final done = store.doneCount(d);
+                final done = habitsState.doneCount(d);
                 final dot = future || done == 0
                     ? Colors.transparent
                     : done == total
@@ -333,21 +346,22 @@ class _HabitTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
+    final settings = context.watch<SettingsCubit>().state;
+    final today = context.read<AppClock>().today;
     final h = habit;
     final c = h.color;
     final done = h.isDoneOn(day);
     final v = h.valueOn(day);
-    final stats = store.stats(h);
+    final stats = settings.stats(h, today);
     final streak = stats.currentStreak;
     final String meta;
     if (h.isMeasurable) {
       meta = h.target == null
           ? '${fmtNum(v)} ${h.unit}'
           : '${fmtNum(v)} / ${fmtNum(h.target!)} ${h.unit}';
-    } else if (h.isWeekly) {
-      meta =
-          '${stats.doneInWeek(store.weekStart(day))} of ${h.weeklyDays} this week';
+    } else if (h.isPeriodic) {
+      final p = stats.periodProgress(day);
+      meta = '${p.done} of ${p.goal} this ${h.isMonthly ? 'month' : 'week'}';
     } else if (h.isQuit) {
       meta = streak == 0
           ? 'Quitting · start today'

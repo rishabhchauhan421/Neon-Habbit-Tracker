@@ -1,6 +1,10 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../state/habit_store.dart';
+import '../data/sample_habits.dart';
+import '../state/app_clock.dart';
+import '../state/habits_cubit.dart';
+import '../state/settings_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
 import 'habit_actions.dart';
@@ -10,7 +14,11 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
+    final settings = context.watch<SettingsCubit>().state;
+    final settingsCubit = context.read<SettingsCubit>();
+    final habitsState = context.watch<HabitsCubit>().state;
+    final habitsCubit = context.read<HabitsCubit>();
+    final today = context.read<AppClock>().today;
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -35,8 +43,8 @@ class SettingsScreen extends StatelessWidget {
                       _Swatch(
                         color: Neon.palette[i],
                         label: Neon.paletteNames[i],
-                        selected: store.accentIndex == i,
-                        onTap: () => store.setAccent(i),
+                        selected: settings.accentIndex == i,
+                        onTap: () => settingsCubit.setAccent(i),
                       ),
                     ],
                   ],
@@ -49,15 +57,17 @@ class SettingsScreen extends StatelessWidget {
             children: [
               _Row(
                 title: 'Week starts on',
-                value: store.weekStartsMonday ? 'Monday' : 'Sunday',
-                onTap: () => store.setWeekStartsMonday(!store.weekStartsMonday),
+                value: settings.weekStartsMonday ? 'Monday' : 'Sunday',
+                onTap: () => settingsCubit.setWeekStartsMonday(
+                  !settings.weekStartsMonday,
+                ),
               ),
               _Row(
                 title: 'Reminders',
                 trailing: NeonSwitch(
                   label: 'Reminders',
-                  value: store.remindersEnabled,
-                  onChanged: store.setReminders,
+                  value: settings.reminders,
+                  onChanged: settingsCubit.setReminders,
                 ),
               ),
               _Row(
@@ -65,8 +75,8 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: 'A cheer when every habit is done',
                 trailing: NeonSwitch(
                   label: 'Celebrations',
-                  value: store.celebrations,
-                  onChanged: store.setCelebrations,
+                  value: settings.celebrations,
+                  onChanged: settingsCubit.setCelebrations,
                 ),
               ),
             ],
@@ -76,7 +86,7 @@ class SettingsScreen extends StatelessWidget {
             children: [
               _Row(
                 title: 'Archived habits',
-                value: '${store.archived.length}',
+                value: '${habitsState.archived.length}',
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const _ArchivedScreen(),
@@ -85,8 +95,8 @@ class SettingsScreen extends StatelessWidget {
               ),
               _Row(
                 title: 'Load sample habits',
-                value: 'Add 5',
-                onTap: store.loadSamples,
+                value: 'Add ${sampleHabits(today).length}',
+                onTap: () => habitsCubit.loadSamples(today),
               ),
               _Row(
                 title: 'Erase all habits',
@@ -98,7 +108,7 @@ class SettingsScreen extends StatelessWidget {
                     message: 'Every habit and its history is deleted from this device.',
                     action: 'Erase',
                   );
-                  if (ok) store.clearAll();
+                  if (ok) habitsCubit.clearAll();
                 },
               ),
             ],
@@ -263,8 +273,7 @@ class _ArchivedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = StoreScope.of(context);
-    final list = store.archived;
+    final list = context.watch<HabitsCubit>().state.archived;
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -278,7 +287,12 @@ class _ArchivedScreen extends StatelessWidget {
                   onTap: () => Navigator.pop(context),
                 ),
                 const SizedBox(width: 12),
-                Text('Archived habits', style: AppFonts.display(size: 22)),
+                Expanded(
+                  child: Text(
+                    'Archived habits',
+                    style: AppFonts.display(size: 22),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 20),

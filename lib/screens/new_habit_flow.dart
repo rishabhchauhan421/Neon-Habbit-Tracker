@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/dates.dart';
 import '../models/habit.dart';
-import '../state/habit_store.dart';
+import '../state/app_clock.dart';
+import '../state/habits_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
 
@@ -33,6 +35,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
   final _target = TextEditingController();
   GoalKind _goal = GoalKind.daily;
   int _weeklyDays = 3;
+  int _monthlyDays = 10;
   String _category = 'Fitness';
   final List<String> _customCategories = [];
   bool _reminder = true;
@@ -54,6 +57,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
       _target.text = h.target == null ? '' : fmtNum(h.target!);
       _goal = h.goal;
       _weeklyDays = h.weeklyDays;
+      _monthlyDays = h.monthlyDays;
       _category = h.category;
       if (_category.isNotEmpty && !defaultCategories.contains(_category)) {
         _customCategories.add(_category);
@@ -93,38 +97,48 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
   }
 
   void _save() {
-    final store = StoreScope.of(context);
+    final cubit = context.read<HabitsCubit>();
     final measurable = _type == HabitType.measurable;
     final target = double.tryParse(_target.text.trim().replaceAll(',', '.'));
-    final h =
+    final base =
         widget.editing ??
         Habit(
           id: '${DateTime.now().microsecondsSinceEpoch}-${math.Random().nextInt(1 << 20)}',
           name: '',
-          createdAt: store.today,
+          createdAt: context.read<AppClock>().today,
         );
-    h
-      ..name = _name.text.trim()
-      ..type = _type
-      ..direction = _dir
-      ..iconIndex = _icon
-      ..colorIndex = _color
-      ..unit = measurable ? _unit : ''
-      ..target = measurable && target != null && target > 0 ? target : null
-      ..step = measurable ? (unitSteps[_unit] ?? 1) : 1
-      ..goal = _goal
-      ..weeklyDays = _weeklyDays
-      ..category = _category
-      ..reminder = _reminder
-      ..reminderMinutes = _time.hour * 60 + _time.minute
-      ..reminderDays = _days;
+    final h = base.copyWith(
+      name: _name.text.trim(),
+      type: _type,
+      direction: _dir,
+      iconIndex: _icon,
+      colorIndex: _color,
+      unit: measurable ? _unit : '',
+      target: measurable && target != null && target > 0 ? target : null,
+      step: measurable ? (unitSteps[_unit] ?? 1) : 1,
+      goal: _goal,
+      weeklyDays: _weeklyDays,
+      monthlyDays: _monthlyDays,
+      category: _category,
+      reminder: _reminder,
+      reminderMinutes: _time.hour * 60 + _time.minute,
+      reminderDays: _days,
+    );
     if (widget.editing == null) {
-      store.addHabit(h);
+      cubit.add(h);
     } else {
-      store.updateHabit(h);
+      cubit.save(h);
     }
     Navigator.pop(context);
   }
+
+  void _setGoalDays(int n) => setState(() {
+    if (_goal == GoalKind.monthly) {
+      _monthlyDays = n.clamp(1, maxMonthlyDays);
+    } else {
+      _weeklyDays = n.clamp(1, maxWeeklyDays);
+    }
+  });
 
   bool get _canContinue => _step != 2 || _name.text.trim().isNotEmpty;
 
@@ -420,7 +434,11 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
   List<Widget> _stepTrack() {
     final accent = Theme.of(context).colorScheme.primary;
     final measurable = _type == HabitType.measurable;
-    final weekly = _goal == GoalKind.weekly;
+    final periodic = _goal != GoalKind.daily;
+    final monthly = _goal == GoalKind.monthly;
+    final period = monthly ? 'month' : 'week';
+    final goalDays = monthly ? _monthlyDays : _weeklyDays;
+    final maxDays = monthly ? maxMonthlyDays : maxWeeklyDays;
     final units = [...unitSteps.keys, ..._customUnits];
     return [
       _title(measurable ? 'How do you measure it?' : 'How often?'),
@@ -520,13 +538,12 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
       Labeled(
         label: 'GOAL',
         child: NeonSegmented(
-          labels: const ['Every day', 'Weekly goal'],
-          selected: weekly ? 1 : 0,
-          onChanged: (i) =>
-              setState(() => _goal = i == 0 ? GoalKind.daily : GoalKind.weekly),
+          labels: const ['Every day', 'Weekly', 'Monthly'],
+          selected: _goal.index,
+          onChanged: (i) => setState(() => _goal = GoalKind.values[i]),
         ),
       ),
-      if (weekly) ...[
+      if (periodic) ...[
         const SizedBox(height: 10),
         NeonBox(
           height: 72,
@@ -536,13 +553,11 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
             children: [
               CircleIconButton(
                 icon: Icons.remove_rounded,
-                label: 'Fewer days per week',
+                label: 'Fewer days per $period',
                 size: 48,
                 color: Neon.surface2,
                 borderColor: Neon.line2,
-                onTap: _weeklyDays <= 1
-                    ? null
-                    : () => setState(() => _weeklyDays--),
+                onTap: goalDays <= 1 ? null : () => _setGoalDays(goalDays - 1),
               ),
               Expanded(
                 child: Row(
@@ -551,7 +566,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
                   textBaseline: TextBaseline.alphabetic,
                   children: [
                     Text(
-                      '$_weeklyDays',
+                      '$goalDays',
                       style: AppFonts.display(
                         size: 38,
                         height: 1,
@@ -565,31 +580,33 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      _weeklyDays == 1 ? 'day per week' : 'days per week',
-                      style: AppFonts.body(size: 15, weight: FontWeight.w500),
+                    Flexible(
+                      child: Text(
+                        goalDays == 1 ? 'day per $period' : 'days per $period',
+                        style: AppFonts.body(size: 15, weight: FontWeight.w500),
+                      ),
                     ),
                   ],
                 ),
               ),
               CircleIconButton(
                 icon: Icons.add_rounded,
-                label: 'More days per week',
+                label: 'More days per $period',
                 size: 48,
                 color: accent.withValues(alpha: 0.14),
                 borderColor: accent,
                 iconColor: accent,
-                onTap: _weeklyDays >= 6
+                onTap: goalDays >= maxDays
                     ? null
-                    : () => setState(() => _weeklyDays++),
+                    : () => _setGoalDays(goalDays + 1),
               ),
             ],
           ),
         ),
         const SizedBox(height: 10),
         Text(
-          '${measurable ? 'Hit your target' : 'Tick it off'} on $_weeklyDays '
-          '${_weeklyDays == 1 ? 'day' : 'days'} a week. Days off never break '
+          '${measurable ? 'Hit your target' : 'Tick it off'} on $goalDays '
+          '${goalDays == 1 ? 'day' : 'days'} a $period. Days off never break '
           'the streak.',
           style: AppFonts.body(size: 13, color: Neon.muted, height: 1.45),
         ),

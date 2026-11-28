@@ -1,7 +1,8 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/habit.dart';
-import '../state/habit_store.dart';
+import '../state/habits_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
 import 'log_screen.dart';
@@ -21,7 +22,7 @@ Future<void> showHabitOptions(
   DateTime? day,
   VoidCallback? onInsights,
 }) async {
-  final store = StoreScope.of(context);
+  final cubit = context.read<HabitsCubit>();
   final choice = await showModalBottomSheet<String>(
     context: context,
     builder: (context) => SafeArea(
@@ -69,7 +70,7 @@ Future<void> showHabitOptions(
         context,
       ).push(MaterialPageRoute<void>(builder: (_) => NewHabitFlow(editing: h)));
     case 'archive':
-      store.archive(h, value: !h.archived);
+      cubit.archive(h.id, archived: !h.archived);
     case 'delete':
       final ok = await confirm(
         context,
@@ -77,7 +78,7 @@ Future<void> showHabitOptions(
         message: 'Its whole history goes with it. Archive keeps the history.',
         action: 'Delete',
       );
-      if (ok) store.delete(h);
+      if (ok) cubit.delete(h.id);
   }
 }
 
