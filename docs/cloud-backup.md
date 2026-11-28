@@ -61,7 +61,7 @@ lib/screens/backup_scheduler.dart      runs due backups on resume, snackbars
    `drive.appdata` is a non-sensitive scope, so publishing needs only the
    basic brand check, not a security review.
 4. **Clients → Create client → Android**: package name
-   `com.neonhabit.neon_habit_tracker`, plus the SHA-1 of each signing key:
+   `com.rishabhchauhan.neon`, plus the SHA-1 of each signing key:
    - debug: `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`
    - release / Play: the upload key and the **Play App Signing** key SHA-1
      from Play Console → Setup → App signing.
@@ -82,8 +82,8 @@ isn't set up for this build of the app."
 ### iPhone: iCloud container
 
 1. [Apple Developer → Identifiers](https://developer.apple.com/account/resources/identifiers/list/cloudContainer):
-   add an **iCloud Container** `iCloud.com.neonhabit.neonHabitTracker`.
-2. Open the App ID `com.neonhabit.neonHabitTracker`, tick **iCloud**
+   add an **iCloud Container** `iCloud.com.rishabhchauhan.neon`.
+2. Open the App ID `com.rishabhchauhan.neon`, tick **iCloud**
    (include CloudKit support is fine but not needed), and assign the container.
 3. In Xcode, open `ios/Runner.xcworkspace` → Runner → **Signing &
    Capabilities**, pick your team. The entitlements file

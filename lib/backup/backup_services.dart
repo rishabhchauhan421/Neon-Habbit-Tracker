@@ -11,7 +11,7 @@ const googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 /// Must match ios/Runner/Runner.entitlements.
 const iCloudContainerId = String.fromEnvironment(
   'ICLOUD_CONTAINER_ID',
-  defaultValue: 'iCloud.com.neonhabit.neonHabitTracker',
+  defaultValue: 'iCloud.com.rishabhchauhan.neon',
 );
 
 /// Google Drive on Android, iCloud on iPhone, nothing elsewhere.
