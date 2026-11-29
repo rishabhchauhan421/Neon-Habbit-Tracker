@@ -10,7 +10,8 @@ import 'icloud_backup_service.dart';
 /// time with `--dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>`.
 const googleServerClientId = String.fromEnvironment(
   'GOOGLE_SERVER_CLIENT_ID',
-  defaultValue: '1040978594351-28u2cm3opjjeeo266u85pmj8b56u8umd.apps.googleusercontent.com',
+  defaultValue:
+      '1040978594351-28u2cm3opjjeeo266u85pmj8b56u8umd.apps.googleusercontent.com',
 );
 
 /// Must match ios/Runner/Runner.entitlements.
