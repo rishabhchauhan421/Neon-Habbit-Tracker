@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/neon.dart';
 import 'log_screen.dart';
 import 'new_habit_flow.dart';
+import 'timeline_screen.dart';
 
 Future<void> openLog(BuildContext context, Habit h, DateTime day) =>
     Navigator.of(context).push(
@@ -15,7 +16,12 @@ Future<void> openLog(BuildContext context, Habit h, DateTime day) =>
       ),
     );
 
-/// The options sheet for a habit: insights, log, edit, archive, delete.
+Future<void> openTimeline(BuildContext context, Habit h) => Navigator.of(
+  context,
+).push(MaterialPageRoute<void>(builder: (_) => TimelineScreen(habitId: h.id)));
+
+/// The options sheet for a habit: insights, timeline, log, edit, archive,
+/// delete.
 Future<void> showHabitOptions(
   BuildContext context,
   Habit h, {
@@ -38,6 +44,7 @@ Future<void> showHabitOptions(
             ),
             if (onInsights != null)
               _option(context, 'insights', Icons.bar_chart_rounded, 'Insights'),
+            _option(context, 'timeline', Icons.timeline_rounded, 'Timeline'),
             if (h.isMeasurable && day != null)
               _option(context, 'log', Icons.edit_note_rounded, 'Log a value'),
             _option(context, 'edit', Icons.tune_rounded, 'Edit habit'),
@@ -63,6 +70,8 @@ Future<void> showHabitOptions(
   switch (choice) {
     case 'insights':
       onInsights?.call();
+    case 'timeline':
+      await openTimeline(context, h);
     case 'log':
       await openLog(context, h, day!);
     case 'edit':

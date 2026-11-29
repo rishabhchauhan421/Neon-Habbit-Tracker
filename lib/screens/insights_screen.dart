@@ -91,6 +91,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
               ),
               CircleIconButton(
+                icon: Icons.timeline_rounded,
+                label: 'Open timeline',
+                onTap: () => openTimeline(context, h),
+              ),
+              const SizedBox(width: 8),
+              CircleIconButton(
                 icon: Icons.more_horiz_rounded,
                 label: 'Habit options',
                 onTap: () => showHabitOptions(context, h, day: today),

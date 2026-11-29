@@ -624,8 +624,10 @@ Future<String?> promptText(
   BuildContext context, {
   required String title,
   required String hint,
+  String initial = '',
+  String action = 'Add',
 }) {
-  final controller = TextEditingController();
+  final controller = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
@@ -644,7 +646,7 @@ Future<String?> promptText(
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, controller.text),
-          child: const Text('Add'),
+          child: Text(action),
         ),
       ],
     ),
