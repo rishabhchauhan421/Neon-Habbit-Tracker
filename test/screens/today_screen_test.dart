@@ -1,0 +1,326 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:neon_habit_tracker/data/sample_habits.dart';
+import 'package:neon_habit_tracker/domain/app_settings.dart';
+import 'package:neon_habit_tracker/models/habit.dart';
+
+import '../helpers.dart';
+
+void main() {
+  testWidgets('empty state offers to create a habit', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('SATURDAY'), findsOneWidget);
+    expect(find.text('28 November'), findsOneWidget);
+    expect(find.text('No habits yet'), findsOneWidget);
+    expect(find.text('Add a habit to get started.'), findsOneWidget);
+    await tapText(tester, 'Create a habit');
+    expect(find.text('What are you tracking?'), findsOneWidget);
+  });
+
+  testWidgets('load sample habits from the empty state', (tester) async {
+    await pumpApp(tester);
+    await tapText(tester, 'Load sample habits');
+    for (final h in sampleHabits(today)) {
+      await scrollTo(tester, find.text(h.name));
+      expect(find.text(h.name), findsOneWidget);
+    }
+    expect(find.text('No habits yet'), findsNothing);
+  });
+
+  group('habit rows', () {
+    testWidgets('show progress for each kind of habit', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano', daysAgo: [1, 2, 3]),
+          tickHabit(id: 'b', name: 'New one'),
+          tickHabit(
+            id: 'q',
+            name: 'No sugar',
+            daysAgo: [1, 2],
+            direction: HabitDirection.quit,
+          ),
+          tickHabit(
+            id: 'w',
+            name: 'Gym',
+            goal: GoalKind.weekly,
+            weeklyDays: 3,
+            daysAgo: [0],
+          ),
+          tickHabit(
+            id: 'm',
+            name: 'Call mum',
+            goal: GoalKind.monthly,
+            monthlyDays: 5,
+            daysAgo: [1, 2],
+          ),
+          measurableHabit(id: 'r', name: 'Run', values: {0: 3.5}),
+          measurableHabit(
+            id: 'n',
+            name: 'Steps',
+            target: null,
+            unit: 'steps',
+            values: {0: 500},
+          ),
+        ],
+      );
+      expect(find.text('3-day streak'), findsOneWidget);
+      expect(find.text('Start a streak today'), findsOneWidget);
+      expect(find.text('Quitting · day 2 clean'), findsOneWidget);
+      expect(find.text('1 of 3 this week'), findsOneWidget);
+      expect(find.text('2 of 5 this month'), findsOneWidget);
+      await scrollTo(tester, find.text('500 steps'));
+      expect(find.text('3.5 / 5 km'), findsOneWidget);
+      expect(find.text('500 steps'), findsOneWidget);
+    });
+
+    testWidgets('tick button marks done and grows the streak', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano', daysAgo: [1, 2]),
+        ],
+      );
+      expect(label('Longest active streak, 2 days'), findsOneWidget);
+      await tapLabel(tester, 'Mark Piano done');
+      expect(find.text('3-day streak'), findsOneWidget);
+      expect(label('Longest active streak, 3 days'), findsOneWidget);
+      expect(find.text('1 of 1 done', findRichText: true), findsOneWidget);
+      await tapLabel(tester, 'Mark Piano not done');
+      expect(find.text('2-day streak'), findsOneWidget);
+      expect(habitsOf(tester).state.byId('a')!.isDoneOn(today), isFalse);
+    });
+
+    testWidgets('plus button adds a step up to the target', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          measurableHabit(
+            id: 'w',
+            name: 'Water',
+            unit: 'glasses',
+            target: 2,
+            step: 1,
+          ),
+        ],
+      );
+      await tapLabel(tester, 'Add 1 glasses to Water');
+      expect(find.text('1 / 2 glasses'), findsOneWidget);
+      await tapLabel(tester, 'Add 1 glasses to Water');
+      expect(find.text('2 / 2 glasses'), findsOneWidget);
+      await tapLabel(tester, 'Add 1 glasses to Water');
+      expect(find.text('2 / 2 glasses'), findsOneWidget);
+    });
+
+    testWidgets('progress card counts done habits', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'A', daysAgo: [0]),
+          tickHabit(id: 'b', name: 'B'),
+          tickHabit(id: 'c', name: 'C'),
+        ],
+      );
+      expect(find.text('1 of 3 done', findRichText: true), findsOneWidget);
+      expect(
+        find.text('2 habits left to keep your streaks lit.'),
+        findsOneWidget,
+      );
+      await tapLabel(tester, 'Mark B done');
+      expect(
+        find.text('1 habit left to keep your streaks lit.'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('celebration', () {
+    testWidgets('shows when the last habit of today is done', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'A', daysAgo: [0]),
+          tickHabit(id: 'b', name: 'B'),
+        ],
+      );
+      await tapLabel(tester, 'Mark B done');
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+
+    testWidgets('stays quiet when switched off', (tester) async {
+      final repo = await makeRepo();
+      await repo.saveSettings(const AppSettings(celebrations: false));
+      await pumpApp(
+        tester,
+        repository: repo,
+        habits: [tickHabit(id: 'b', name: 'B')],
+      );
+      await tapLabel(tester, 'Mark B done');
+      expect(find.byType(SnackBar), findsNothing);
+      expect(
+        find.text('All done. Every streak is safe tonight.'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('category filters', () {
+    testWidgets('narrow the list, with Quitting for quit habits', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano', category: 'Music'),
+          tickHabit(id: 'b', name: 'Gym', category: 'Fitness'),
+          tickHabit(
+            id: 'c',
+            name: 'No sugar',
+            category: 'Health',
+            direction: HabitDirection.quit,
+          ),
+        ],
+      );
+      for (final c in ['All', 'Music', 'Fitness', 'Health', 'Quitting']) {
+        await scrollTo(tester, label(c), horizontal: true);
+        expect(label(c), findsOneWidget);
+      }
+      await scrollTo(tester, label('Music'), horizontal: true);
+      await tapLabel(tester, 'Music');
+      expect(find.text('Piano'), findsOneWidget);
+      expect(find.text('Gym'), findsNothing);
+      await scrollTo(tester, label('Quitting'), horizontal: true);
+      await tapLabel(tester, 'Quitting');
+      expect(find.text('No sugar'), findsOneWidget);
+      expect(find.text('Piano'), findsNothing);
+      await scrollTo(tester, label('All'), horizontal: true);
+      await tapLabel(tester, 'All');
+      expect(find.text('Gym'), findsOneWidget);
+    });
+
+    testWidgets('fall back to All when the filtered category disappears', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano', category: 'Music'),
+          tickHabit(id: 'b', name: 'Gym'),
+        ],
+      );
+      await tapLabel(tester, 'Music');
+      habitsOf(tester).archive('a');
+      await tester.pumpAndSettle();
+      expect(find.text('Gym'), findsOneWidget);
+    });
+  });
+
+  group('week strip', () {
+    testWidgets('edits a past day', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano', daysAgo: [0]),
+        ],
+      );
+      await tapLabel(tester, 'Wednesday 25 November');
+      expect(find.text('WEDNESDAY · EDITING'), findsOneWidget);
+      expect(find.text('25 November'), findsOneWidget);
+      expect(find.text('0 of 1 done', findRichText: true), findsOneWidget);
+      await tapLabel(tester, 'Mark Piano done');
+      expect(habitsOf(tester).state.byId('a')!.isDoneOn(ago(3)), isTrue);
+      await tapLabel(tester, 'Saturday 28 November');
+      expect(find.text('SATURDAY'), findsOneWidget);
+    });
+
+    testWidgets('future days cannot be picked', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(label('Sunday 29 November'));
+      await tester.pumpAndSettle();
+      expect(find.text('SATURDAY'), findsOneWidget);
+    });
+
+    testWidgets('follows the week-start setting', (tester) async {
+      final repo = await makeRepo();
+      await repo.saveSettings(const AppSettings(weekStartsMonday: false));
+      await pumpApp(tester, repository: repo);
+      expect(label('Sunday 22 November'), findsOneWidget);
+      expect(label('Sunday 29 November'), findsNothing);
+    });
+  });
+
+  group('row actions', () {
+    testWidgets('tapping a tick habit opens its insights', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano'),
+          tickHabit(id: 'b', name: 'Gym'),
+        ],
+      );
+      await tapText(tester, 'Gym');
+      expect(find.text('INSIGHTS'), findsOneWidget);
+      expect(find.text('Last 20 weeks'), findsOneWidget);
+    });
+
+    testWidgets('tapping a measurable habit opens the log screen', (
+      tester,
+    ) async {
+      await pumpApp(tester, habits: [measurableHabit(name: 'Run')]);
+      await tapText(tester, 'Run');
+      expect(find.text('Save 0 km'), findsOneWidget);
+    });
+
+    testWidgets('long press: archive', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [tickHabit(id: 'a', name: 'Piano')],
+      );
+      await longPressText(tester, 'Piano');
+      expect(find.text('Insights'), findsWidgets);
+      await tapText(tester, 'Archive');
+      expect(find.text('Piano'), findsNothing);
+      expect(habitsOf(tester).state.archived.single.id, 'a');
+    });
+
+    testWidgets('long press: delete asks first', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [tickHabit(id: 'a', name: 'Piano')],
+      );
+      await longPressText(tester, 'Piano');
+      await tapText(tester, 'Delete');
+      expect(find.text('Delete Piano?'), findsOneWidget);
+      await tapText(tester, 'Cancel');
+      expect(habitsOf(tester).state.habits, hasLength(1));
+      await longPressText(tester, 'Piano');
+      await tapText(tester, 'Delete');
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pumpAndSettle();
+      expect(habitsOf(tester).state.habits, isEmpty);
+      expect(find.text('No habits yet'), findsOneWidget);
+    });
+
+    testWidgets('long press: log a value for a measurable habit', (
+      tester,
+    ) async {
+      await pumpApp(tester, habits: [measurableHabit(name: 'Run')]);
+      await longPressText(tester, 'Run');
+      await tapText(tester, 'Log a value');
+      expect(find.text('Save 0 km'), findsOneWidget);
+    });
+  });
+
+  testWidgets('streak chip opens the longest streak', (tester) async {
+    await pumpApp(
+      tester,
+      habits: [
+        tickHabit(id: 'a', name: 'Short', daysAgo: [1]),
+        tickHabit(id: 'b', name: 'Long', daysAgo: [1, 2, 3, 4]),
+      ],
+    );
+    await tapLabel(tester, 'Longest active streak, 4 days');
+    expect(find.text('INSIGHTS'), findsOneWidget);
+    expect(find.text('Long'), findsWidgets);
+  });
+}
