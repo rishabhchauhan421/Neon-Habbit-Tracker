@@ -67,7 +67,10 @@ lib/screens/backup_scheduler.dart      runs due backups on resume, snackbars
      from Play Console → Setup → App signing.
 5. **Clients → Create client → Web application** (no redirect URIs needed).
    Copy its client ID. This is the `serverClientId` Credential Manager needs.
-6. Build or run with it:
+6. Put the **Web** client ID in `lib/backup/backup_services.dart`
+   (`googleServerClientId`). It is already set to
+   `1040978594351-0cdngn7kagke9m9a85tavqs3c16p1ahs.apps.googleusercontent.com`.
+   To try another one without editing code:
 
    ```sh
    flutter run --dart-define=GOOGLE_SERVER_CLIENT_ID=1234-abc.apps.googleusercontent.com
@@ -76,7 +79,7 @@ lib/screens/backup_scheduler.dart      runs due backups on resume, snackbars
    (Or drop a `google-services.json` with a web client into `android/app/`
    if you use Firebase; then the define isn't needed.)
 
-Without step 6 the app still runs; tapping Connect shows "Google sign-in
+If the ID is wrong (for example the Android client's ID), tapping Connect shows "Google sign-in
 isn't set up for this build of the app."
 
 ### iPhone: iCloud container

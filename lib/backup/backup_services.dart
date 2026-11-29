@@ -5,8 +5,14 @@ import 'cloud_backup_service.dart';
 import 'google_drive_backup_service.dart';
 import 'icloud_backup_service.dart';
 
-/// Set at build time: `--dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>`.
-const googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+/// The *web* OAuth client id from the Google Cloud project. It is public
+/// (it ships inside every app build), so it lives here. Override at build
+/// time with `--dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>`.
+const googleServerClientId = String.fromEnvironment(
+  'GOOGLE_SERVER_CLIENT_ID',
+  defaultValue:
+      '1040978594351-0cdngn7kagke9m9a85tavqs3c16p1ahs.apps.googleusercontent.com',
+);
 
 /// Must match ios/Runner/Runner.entitlements.
 const iCloudContainerId = String.fromEnvironment(
