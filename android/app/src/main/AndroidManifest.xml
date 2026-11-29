@@ -2,7 +2,7 @@
     <!-- Cloud backup talks to Google Drive. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="neon_habit_tracker"
+        android:label="Neon"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
