@@ -12,7 +12,12 @@ import '../widgets/neon.dart';
 import 'habit_actions.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.showSampleHabits = false});
+
+  /// Offers "Load sample habits". Off by default and in
+  /// release builds, so release builds never
+  /// show demo data.
+  final bool showSampleHabits;
 
   @override
   Widget build(BuildContext context) {
@@ -96,11 +101,12 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              _Row(
-                title: 'Load sample habits',
-                value: 'Add ${sampleHabits(today).length}',
-                onTap: () => habitsCubit.loadSamples(today),
-              ),
+              if (showSampleHabits)
+                _Row(
+                  title: 'Load sample habits',
+                  value: 'Add ${sampleHabits(today).length}',
+                  onTap: () => habitsCubit.loadSamples(today),
+                ),
               _Row(
                 title: 'Erase all habits',
                 danger: true,

@@ -114,6 +114,7 @@ Future<HabitRepository> pumpApp(
   List<Habit> habits = const [],
   CloudBackupService? backup,
   AppClock? clock,
+  bool showSampleHabits = true,
 }) async {
   final repo = repository ?? await makeRepo();
   if (habits.isNotEmpty) await repo.saveHabits(habits);
@@ -126,6 +127,7 @@ Future<HabitRepository> pumpApp(
       repository: repo,
       clock: clock ?? fixedClock,
       backupService: backup ?? FakeBackupService(),
+      showSampleHabits: showSampleHabits,
     ),
   );
   await tester.pumpAndSettle();

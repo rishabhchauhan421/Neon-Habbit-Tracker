@@ -62,6 +62,57 @@ void main() {
     });
   });
 
+  group('icon set', () {
+    test('the original twelve keep their positions', () {
+      // Saved habits store the position, so these must never move.
+      expect(habitIcons.take(12).map((i) => i.label), [
+        'Run',
+        'Gym',
+        'Read',
+        'Water',
+        'Music',
+        'Sleep',
+        'Heart',
+        'Energy',
+        'Focus',
+        'Fire',
+        'Quit',
+        'Money',
+      ]);
+    });
+
+    test('labels are unique and icons are not repeated', () {
+      final labels = habitIcons.map((i) => i.label).toList();
+      expect(labels.toSet(), hasLength(labels.length));
+      final glyphs = habitIcons.map((i) => i.icon).toList();
+      expect(glyphs.toSet(), hasLength(glyphs.length));
+    });
+
+    test('every icon sits in a known tab', () {
+      for (final i in habitIcons) {
+        expect(habitIconGroups, contains(i.group), reason: i.label);
+      }
+      expect(habitIconGroups.toSet(), hasLength(habitIconGroups.length));
+    });
+
+    test('every tab has at least five icons', () {
+      for (final g in habitIconGroups) {
+        expect(habitIconsIn(g).length, greaterThanOrEqualTo(5), reason: g);
+      }
+      expect(habitIcons.length, greaterThanOrEqualTo(100));
+    });
+
+    test('habitIconsIn returns positions in list order', () {
+      final travel = habitIconsIn('Travel');
+      expect(travel, orderedEquals([...travel]..sort()));
+      expect(travel.map((i) => habitIcons[i].label), contains('Travel'));
+      expect(habitIconsIn('Fitness').take(2), [0, 1]);
+      expect(habitIconsIn('Nope'), isEmpty);
+      final all = [for (final g in habitIconGroups) ...habitIconsIn(g)];
+      expect(all.toSet(), hasLength(habitIcons.length));
+    });
+  });
+
   group('immutable updates', () {
     test('withValue sets, replaces and clears a day', () {
       final h = measurableHabit();
