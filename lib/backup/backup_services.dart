@@ -11,7 +11,7 @@ import 'icloud_backup_service.dart';
 const googleServerClientId = String.fromEnvironment(
   'GOOGLE_SERVER_CLIENT_ID',
   defaultValue:
-      '1040978594351-0cdngn7kagke9m9a85tavqs3c16p1ahs.apps.googleusercontent.com',
+      '1040978594351-28u2cm3opjjeeo266u85pmj8b56u8umd.apps.googleusercontent.com',
 );
 
 /// Must match ios/Runner/Runner.entitlements.

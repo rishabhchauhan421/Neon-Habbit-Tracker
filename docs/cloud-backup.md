@@ -69,7 +69,7 @@ lib/screens/backup_scheduler.dart      runs due backups on resume, snackbars
    Copy its client ID. This is the `serverClientId` Credential Manager needs.
 6. Put the **Web** client ID in `lib/backup/backup_services.dart`
    (`googleServerClientId`). It is already set to
-   `1040978594351-0cdngn7kagke9m9a85tavqs3c16p1ahs.apps.googleusercontent.com`.
+   `1040978594351-28u2cm3opjjeeo266u85pmj8b56u8umd.apps.googleusercontent.com`.
    To try another one without editing code:
 
    ```sh
