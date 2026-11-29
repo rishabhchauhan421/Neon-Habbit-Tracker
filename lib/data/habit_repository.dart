@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart' show debugPrint;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../backup/backup_schedule.dart';
 import '../domain/app_settings.dart';
 import '../models/habit.dart';
 import '../theme.dart';
@@ -16,6 +17,9 @@ class HabitRepository {
   static const kWeekMonday = 'settings.weekStartsMonday';
   static const kReminders = 'settings.reminders';
   static const kCelebrations = 'settings.celebrations';
+  static const kBackupFrequency = 'backup.frequency';
+  static const kBackupLast = 'backup.lastAt';
+  static const kBackupAccount = 'backup.account';
 
   final SharedPreferences _prefs;
 
@@ -53,4 +57,28 @@ class HabitRepository {
     await _prefs.setBool(kReminders, s.reminders);
     await _prefs.setBool(kCelebrations, s.celebrations);
   }
+
+  /// Automatic backup schedule. Off unless the user turned it on.
+  BackupFrequency loadBackupFrequency() =>
+      BackupFrequency.fromName(_prefs.getString(kBackupFrequency));
+
+  Future<void> saveBackupFrequency(BackupFrequency f) =>
+      _prefs.setString(kBackupFrequency, f.name);
+
+  /// When the last successful backup finished, on any trigger.
+  DateTime? loadLastBackup() {
+    final raw = _prefs.getString(kBackupLast);
+    return raw == null ? null : DateTime.tryParse(raw)?.toLocal();
+  }
+
+  Future<void> saveLastBackup(DateTime? at) => at == null
+      ? _prefs.remove(kBackupLast)
+      : _prefs.setString(kBackupLast, at.toUtc().toIso8601String());
+
+  /// The connected account's label, or null when not connected.
+  String? loadBackupAccount() => _prefs.getString(kBackupAccount);
+
+  Future<void> saveBackupAccount(String? account) => account == null
+      ? _prefs.remove(kBackupAccount)
+      : _prefs.setString(kBackupAccount, account);
 }

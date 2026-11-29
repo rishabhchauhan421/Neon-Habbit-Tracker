@@ -6,5 +6,7 @@ class AppClock {
 
   final DateTime Function() _now;
 
+  DateTime get now => _now();
+
   DateTime get today => dateOnly(_now());
 }

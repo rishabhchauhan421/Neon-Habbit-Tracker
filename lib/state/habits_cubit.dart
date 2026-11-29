@@ -116,6 +116,9 @@ class HabitsCubit extends Cubit<HabitsState> {
 
   void clearAll() => _emit(const []);
 
+  /// Swaps in a restored backup.
+  void replaceAll(List<Habit> habits) => _emit(habits);
+
   void _replace(String id, Habit Function(Habit) change) =>
       _emit([for (final h in state.habits) h.id == id ? change(h) : h]);
 

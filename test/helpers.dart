@@ -4,7 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
     show AxisDirection, Offset, Scrollable;
+import 'package:neon_habit_tracker/backup/cloud_backup_service.dart';
 import 'package:neon_habit_tracker/logic/dates.dart';
+import 'package:neon_habit_tracker/state/backup_cubit.dart';
 import 'package:neon_habit_tracker/main.dart';
 import 'package:neon_habit_tracker/screens/home_shell.dart';
 import 'package:neon_habit_tracker/state/habits_cubit.dart';
@@ -14,6 +16,10 @@ import 'package:neon_habit_tracker/data/habit_repository.dart';
 import 'package:neon_habit_tracker/state/app_clock.dart';
 import 'package:neon_habit_tracker/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_backup_service.dart';
+
+export 'fake_backup_service.dart';
 
 /// Saturday 28 November 2026, the "today" used across the tests.
 final today = DateTime(2026, 11, 28);
@@ -106,6 +112,8 @@ Future<HabitRepository> pumpApp(
   WidgetTester tester, {
   HabitRepository? repository,
   List<Habit> habits = const [],
+  CloudBackupService? backup,
+  AppClock? clock,
 }) async {
   final repo = repository ?? await makeRepo();
   if (habits.isNotEmpty) await repo.saveHabits(habits);
@@ -113,7 +121,13 @@ Future<HabitRepository> pumpApp(
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(NeonHabitApp(repository: repo, clock: fixedClock));
+  await tester.pumpWidget(
+    NeonHabitApp(
+      repository: repo,
+      clock: clock ?? fixedClock,
+      backupService: backup ?? FakeBackupService(),
+    ),
+  );
   await tester.pumpAndSettle();
   return repo;
 }
@@ -126,17 +140,26 @@ Future<void> tapLabel(WidgetTester tester, String text) async {
 }
 
 Future<void> tapText(WidgetTester tester, String text) async {
+  if (find.text(text).evaluate().isEmpty) {
+    await scrollTo(tester, find.text(text));
+  }
   await tester.ensureVisible(find.text(text).first);
   await tester.tap(find.text(text).first);
   await tester.pumpAndSettle();
 }
 
 /// The app's cubits, read from the widget tree.
-HabitsCubit habitsOf(WidgetTester tester) =>
-    tester.element(find.byType(HomeShell, skipOffstage: false)).read<HabitsCubit>();
+HabitsCubit habitsOf(WidgetTester tester) => tester
+    .element(find.byType(HomeShell, skipOffstage: false))
+    .read<HabitsCubit>();
 
-SettingsCubit settingsOf(WidgetTester tester) =>
-    tester.element(find.byType(HomeShell, skipOffstage: false)).read<SettingsCubit>();
+BackupCubit backupOf(WidgetTester tester) => tester
+    .element(find.byType(HomeShell, skipOffstage: false))
+    .read<BackupCubit>();
+
+SettingsCubit settingsOf(WidgetTester tester) => tester
+    .element(find.byType(HomeShell, skipOffstage: false))
+    .read<SettingsCubit>();
 
 Future<void> openTab(WidgetTester tester, String name) =>
     tapLabel(tester, name);

@@ -58,6 +58,7 @@ void main() {
       habits: [tickHabit(id: 'a', name: 'Piano').copyWith(archived: true)],
     );
     await openTab(tester, 'Settings');
+    await scrollTo(tester, find.text('Archived habits'));
     expect(find.text('1'), findsOneWidget);
     await tapText(tester, 'Archived habits');
     expect(find.text('Piano'), findsOneWidget);
