@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../state/settings_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
 import 'habit_actions.dart';
+import 'quick_log_sheet.dart';
 
 const _quitting = 'Quitting';
 
@@ -36,6 +38,7 @@ class TodayScreen extends StatefulWidget {
 class _TodayScreenState extends State<TodayScreen> {
   DateTime? _day;
   String _filter = 'All';
+  bool _showDone = true;
 
   bool _matches(Habit h) => switch (_filter) {
     'All' => true,
@@ -43,29 +46,96 @@ class _TodayScreenState extends State<TodayScreen> {
     _ => h.category == _filter,
   };
 
+  /// The row tap: ticks a tick habit, adds one step to a count habit.
   void _act(Habit h, DateTime day) {
     final cubit = context.read<HabitsCubit>();
-    final before = cubit.state.doneCount(day);
-    if (h.isMeasurable) {
-      cubit.increment(h.id, day);
+    _record(h, day, () {
+      if (h.isMeasurable) {
+        cubit.increment(h.id, day);
+      } else {
+        cubit.toggleTick(h.id, day);
+      }
+    });
+  }
+
+  /// Long-press: the quick-log sheet for count habits, the options sheet for
+  /// everything else.
+  Future<void> _hold(Habit h, DateTime day, {required bool isToday}) async {
+    if (!h.isMeasurable) return _options(h, day);
+    final result = await showQuickLog(context, h, day, isToday: isToday);
+    if (!mounted) return;
+    switch (result) {
+      case QuickLogSave(:final value, :final note):
+        _record(
+          h,
+          day,
+          () => context.read<HabitsCubit>().setValue(
+            h.id,
+            day,
+            value,
+            note: note,
+          ),
+        );
+      case QuickLogOpenFull():
+        await openLog(context, h, day);
+      case QuickLogMore():
+        await _options(h, day);
+      case null:
+        break;
+    }
+  }
+
+  Future<void> _options(Habit h, DateTime day) => showHabitOptions(
+    context,
+    h,
+    day: day,
+    onInsights: () => widget.onOpenInsights(h.id),
+  );
+
+  /// Runs [change] on [before]'s log for [day], then buzzes and shows what
+  /// changed with an Undo that puts the day's value and note back.
+  void _record(Habit before, DateTime day, VoidCallback change) {
+    final cubit = context.read<HabitsCubit>();
+    final today = context.read<AppClock>().today;
+    final doneBefore = cubit.state.doneCount(day);
+    final wasDone = before.isDoneOn(day);
+    final prevValue = before.valueOn(day);
+    final prevNote = before.notes[dayKey(day)] ?? '';
+    change();
+    final after = cubit.state.byId(before.id);
+    if (after == null || after == before) return;
+    final nowDone = after.isDoneOn(day);
+    if (nowDone && !wasDone) {
+      HapticFeedback.mediumImpact();
     } else {
-      cubit.toggleTick(h.id, day);
+      HapticFeedback.selectionClick();
     }
     // Monthly goals aren't part of the daily tracker, so ticking one never
     // completes (or celebrates) the day.
     final total = cubit.state.daily.length;
-    if (context.read<SettingsCubit>().state.celebrations &&
-        before < total &&
+    final allDone =
+        context.read<SettingsCubit>().state.celebrations &&
+        doneBefore < total &&
         cubit.state.doneCount(day) == total &&
-        sameDay(day, context.read<AppClock>().today)) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('All done. Every streak is safe tonight.'),
+        sameDay(day, today);
+    final message = allDone
+        ? 'All done. Every streak is safe tonight.'
+        : describeLog(after, day, isToday: sameDay(day, today));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 4),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              cubit.setValue(before.id, day, prevValue, note: prevNote);
+              HapticFeedback.selectionClick();
+            },
           ),
-        );
-    }
+        ),
+      );
   }
 
   @override
@@ -98,16 +168,17 @@ class _TodayScreenState extends State<TodayScreen> {
       habit: h,
       day: day,
       onAct: () => _act(h, day),
-      onOpen: () => h.isMeasurable
-          ? openLog(context, h, day)
-          : widget.onOpenInsights(h.id),
-      onLongPress: () => showHabitOptions(
-        context,
-        h,
-        day: day,
-        onInsights: () => widget.onOpenInsights(h.id),
-      ),
+      onLongPress: () => _hold(h, day, isToday: isToday),
     );
+
+    final openDaily = [
+      for (final h in shownDaily)
+        if (!h.isDoneOn(day)) h,
+    ];
+    final doneDaily = [
+      for (final h in shownDaily)
+        if (h.isDoneOn(day)) h,
+    ];
 
     return SafeArea(
       bottom: false,
@@ -246,7 +317,19 @@ class _TodayScreenState extends State<TodayScreen> {
                   : null,
             )
           else ...[
-            for (final h in shownDaily) ...[tile(h), const SizedBox(height: 8)],
+            for (final h in openDaily) ...[tile(h), const SizedBox(height: 8)],
+            if (doneDaily.isNotEmpty) ...[
+              _DoneHeader(
+                count: doneDaily.length,
+                shown: _showDone,
+                onToggle: () => setState(() => _showDone = !_showDone),
+              ),
+              if (_showDone)
+                for (final h in doneDaily) ...[
+                  tile(h),
+                  const SizedBox(height: 8),
+                ],
+            ],
             if (shownMonthly.isNotEmpty) ...[
               const SizedBox(height: 12),
               Semantics(
@@ -368,14 +451,12 @@ class _HabitTile extends StatelessWidget {
     required this.habit,
     required this.day,
     required this.onAct,
-    required this.onOpen,
     required this.onLongPress,
   });
 
   final Habit habit;
   final DateTime day;
   final VoidCallback onAct;
-  final VoidCallback onOpen;
   final VoidCallback onLongPress;
 
   @override
@@ -418,75 +499,133 @@ class _HabitTile extends StatelessWidget {
         ? 'Add ${fmtNum(h.step)} ${h.unit} to ${h.name}'
         : 'Mark ${h.name}${done ? ' not done' : ' done'}';
 
-    return NeonBox(
-      height: 64,
-      radius: 18,
-      padding: const EdgeInsets.fromLTRB(12, 0, 10, 0),
-      child: Row(
-        children: [
-          HabitIconTile(icon: h.icon, color: c),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Semantics(
-              button: true,
-              label: '${h.name}, $meta',
-              excludeSemantics: true,
-              child: InkWell(
-                onTap: onOpen,
-                onLongPress: onLongPress,
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  height: 64,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        h.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppFonts.body(size: 15, weight: FontWeight.w600),
-                      ),
+    // The whole row logs: tap ticks (or adds a step), long-press opens the
+    // quick-log sheet or the options. The circle on the right shows state
+    // and is a second, labelled target for screen readers.
+    return Semantics(
+      onLongPressHint: h.isMeasurable ? 'Log an amount' : 'Habit options',
+      child: NeonBox(
+        height: 64,
+        radius: 18,
+        padding: const EdgeInsets.fromLTRB(12, 0, 10, 0),
+        onTap: onAct,
+        onLongPress: onLongPress,
+        child: Row(
+          children: [
+            HabitIconTile(icon: h.icon, color: c),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                label: '${h.name}, $meta',
+                excludeSemantics: true,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      h.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.body(size: 15, weight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.body(size: 12, color: Neon.muted),
+                    ),
+                    if (h.isMeasurable && h.target != null) ...[
                       const SizedBox(height: 5),
-                      Text(
-                        meta,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppFonts.body(size: 12, color: Neon.muted),
-                      ),
-                      if (h.isMeasurable && h.target != null) ...[
-                        const SizedBox(height: 5),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(2),
-                          child: LinearProgressIndicator(
-                            value: h.progressOn(day),
-                            minHeight: 3,
-                            backgroundColor: Neon.line,
-                            color: c,
-                          ),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: LinearProgressIndicator(
+                          value: h.progressOn(day),
+                          minHeight: 3,
+                          backgroundColor: Neon.line,
+                          color: c,
                         ),
-                      ],
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          CircleIconButton(
-            icon: btnIcon,
-            label: actLabel,
-            onTap: onAct,
-            color: btnBg,
-            borderColor: btnBorder,
-            borderWidth: 1.5,
-            iconColor: btnFg,
-            glow: done ? neonGlow(c, blur: 16) : null,
-          ),
-        ],
+            const SizedBox(width: 12),
+            CircleIconButton(
+              icon: btnIcon,
+              label: actLabel,
+              onTap: onAct,
+              color: btnBg,
+              borderColor: btnBorder,
+              borderWidth: 1.5,
+              iconColor: btnFg,
+              glow: done ? neonGlow(c, blur: 16) : null,
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// "DONE · 3" above the finished habits, with a Hide / Show toggle.
+class _DoneHeader extends StatelessWidget {
+  const _DoneHeader({
+    required this.count,
+    required this.shown,
+    required this.onToggle,
+  });
+
+  final int count;
+  final bool shown;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4, bottom: 4),
+    child: Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text('DONE · $count', style: AppFonts.label()),
+          ),
+        ),
+        TextButton.icon(
+          onPressed: onToggle,
+          iconAlignment: IconAlignment.end,
+          icon: Icon(
+            shown ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+            size: 18,
+          ),
+          label: Text(shown ? 'Hide' : 'Show'),
+          style: TextButton.styleFrom(foregroundColor: Neon.muted),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The Undo bar's text for a log on [day].
+String describeLog(Habit h, DateTime day, {required bool isToday}) {
+  final when = isToday ? '' : ' for ${shortDate(day)}';
+  if (h.isMeasurable) {
+    final v = h.valueOn(day);
+    final t = h.target;
+    final amount = t == null
+        ? '${fmtNum(v)} ${h.unit}'
+        : '${fmtNum(v)} / ${fmtNum(t)} ${h.unit}';
+    return '${h.name}: $amount$when';
+  }
+  if (h.isQuit) {
+    return h.isDoneOn(day)
+        ? '${h.name}: clean day logged$when'
+        : '${h.name}: clean day removed$when';
+  }
+  return h.isDoneOn(day)
+      ? '${h.name} marked done$when'
+      : '${h.name} marked not done$when';
 }
 
 class _EmptyState extends StatelessWidget {

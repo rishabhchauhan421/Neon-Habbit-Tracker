@@ -7,7 +7,8 @@ import '../helpers.dart';
 
 Future<void> openLog(WidgetTester tester, Habit h) async {
   await pumpApp(tester, habits: [h]);
-  await tapText(tester, h.name);
+  await longPressText(tester, h.name);
+  await tapText(tester, 'Timer & more');
 }
 
 void main() {
@@ -116,7 +117,8 @@ void main() {
       habits: [measurableHabit(id: 'r', name: 'Run')],
     );
     await tapLabel(tester, 'Thursday 26 November');
-    await tapText(tester, 'Run');
+    await longPressText(tester, 'Run');
+    await tapText(tester, 'Timer & more');
     expect(find.text('26 Nov · target 5 km'), findsOneWidget);
     await tapText(tester, 'Hit target');
     await tapText(tester, 'Save 5 km');

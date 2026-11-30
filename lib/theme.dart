@@ -125,9 +125,10 @@ ThemeData buildTheme(Color accent) {
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
     ),
-    snackBarTheme: const SnackBarThemeData(
+    snackBarTheme: SnackBarThemeData(
       backgroundColor: Neon.surface2,
-      contentTextStyle: TextStyle(color: Neon.text),
+      contentTextStyle: const TextStyle(color: Neon.text),
+      actionTextColor: accent,
       behavior: SnackBarBehavior.floating,
     ),
     textSelectionTheme: TextSelectionThemeData(
