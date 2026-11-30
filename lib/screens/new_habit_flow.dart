@@ -29,6 +29,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
   HabitDirection _dir = HabitDirection.build;
   final _name = TextEditingController();
   int _icon = 0;
+  String _iconGroup = habitIcons.first.group;
   int _color = 0;
   String _unit = 'km';
   final List<String> _customUnits = [];
@@ -50,7 +51,8 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
       _type = h.type;
       _dir = h.direction;
       _name.text = h.name;
-      _icon = h.iconIndex;
+      _icon = h.iconIndex % habitIcons.length;
+      _iconGroup = habitIcons[_icon].group;
       _color = h.colorIndex;
       if (h.unit.isNotEmpty) _unit = h.unit;
       if (!unitSteps.containsKey(_unit)) _customUnits.add(_unit);
@@ -364,30 +366,54 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
       const SizedBox(height: 24),
       Labeled(
         label: 'ICON',
-        child: GridView.count(
-          crossAxisCount: 6,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = 0; i < habitIcons.length; i++)
-              NeonBox(
-                radius: 14,
-                borderWidth: 1.5,
-                color: i == _icon ? c.withValues(alpha: 0.14) : Neon.surface,
-                borderColor: i == _icon ? c : Neon.line,
-                onTap: () => setState(() => _icon = i),
-                selected: i == _icon,
-                semanticLabel: '${habitIcons[i].label} icon',
-                child: Center(
-                  child: Icon(
-                    habitIcons[i].icon,
-                    color: i == _icon ? c : Neon.muted,
-                    size: 22,
-                  ),
+            SizedBox(
+              height: 36,
+              child: ListView.separated(
+                key: const ValueKey('icon-groups'),
+                scrollDirection: Axis.horizontal,
+                itemCount: habitIconGroups.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, i) => NeonChip(
+                  height: 36,
+                  color: c,
+                  label: habitIconGroups[i],
+                  selected: habitIconGroups[i] == _iconGroup,
+                  onTap: () => setState(() => _iconGroup = habitIconGroups[i]),
                 ),
               ),
+            ),
+            const SizedBox(height: 12),
+            GridView.count(
+              crossAxisCount: 6,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              children: [
+                for (final i in habitIconsIn(_iconGroup))
+                  NeonBox(
+                    radius: 14,
+                    borderWidth: 1.5,
+                    color: i == _icon
+                        ? c.withValues(alpha: 0.14)
+                        : Neon.surface,
+                    borderColor: i == _icon ? c : Neon.line,
+                    onTap: () => setState(() => _icon = i),
+                    selected: i == _icon,
+                    semanticLabel: '${habitIcons[i].label} icon',
+                    child: Center(
+                      child: Icon(
+                        habitIcons[i].icon,
+                        color: i == _icon ? c : Neon.muted,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

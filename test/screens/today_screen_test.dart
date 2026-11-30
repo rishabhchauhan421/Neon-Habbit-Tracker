@@ -27,6 +27,15 @@ void main() {
     expect(find.text('No habits yet'), findsNothing);
   });
 
+  testWidgets('release builds hide sample habits on the empty state', (
+    tester,
+  ) async {
+    await pumpApp(tester, showSampleHabits: false);
+    expect(find.text('No habits yet'), findsOneWidget);
+    expect(find.text('Create a habit'), findsOneWidget);
+    expect(find.text('Load sample habits'), findsNothing);
+  });
+
   group('habit rows', () {
     testWidgets('show progress for each kind of habit', (tester) async {
       await pumpApp(

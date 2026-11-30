@@ -11,25 +11,162 @@ enum HabitDirection { build, quit }
 enum GoalKind { daily, weekly, monthly }
 
 class HabitIcon {
-  const HabitIcon(this.label, this.icon);
+  const HabitIcon(this.label, this.icon, this.group);
   final String label;
   final IconData icon;
+
+  /// The tab it sits under in the "Make it yours" picker.
+  final String group;
 }
 
+/// The picker tabs, in order.
+const habitIconGroups = <String>[
+  'Fitness',
+  'Health',
+  'Mind',
+  'Learn',
+  'Work',
+  'Money',
+  'Food',
+  'Home',
+  'Social',
+  'Travel',
+  'Hobbies',
+  'Quit',
+];
+
 /// The icon set from the "Make it yours" step.
+///
+/// Habits save the position in this list, so only ever append to it. The
+/// picker shows icons by [HabitIcon.group], not by position.
 const habitIcons = <HabitIcon>[
-  HabitIcon('Run', Icons.directions_run_rounded),
-  HabitIcon('Gym', Icons.fitness_center_rounded),
-  HabitIcon('Read', Icons.menu_book_rounded),
-  HabitIcon('Water', Icons.water_drop_outlined),
-  HabitIcon('Music', Icons.music_note_rounded),
-  HabitIcon('Sleep', Icons.bedtime_outlined),
-  HabitIcon('Heart', Icons.favorite_border_rounded),
-  HabitIcon('Energy', Icons.bolt_rounded),
-  HabitIcon('Focus', Icons.auto_awesome_outlined),
-  HabitIcon('Fire', Icons.local_fire_department_outlined),
-  HabitIcon('Quit', Icons.block_rounded),
-  HabitIcon('Money', Icons.attach_money_rounded),
+  // The original twelve. Keep these first and in this order.
+  HabitIcon('Run', Icons.directions_run_rounded, 'Fitness'),
+  HabitIcon('Gym', Icons.fitness_center_rounded, 'Fitness'),
+  HabitIcon('Read', Icons.menu_book_rounded, 'Learn'),
+  HabitIcon('Water', Icons.water_drop_outlined, 'Health'),
+  HabitIcon('Music', Icons.music_note_rounded, 'Hobbies'),
+  HabitIcon('Sleep', Icons.bedtime_outlined, 'Health'),
+  HabitIcon('Heart', Icons.favorite_border_rounded, 'Health'),
+  HabitIcon('Energy', Icons.bolt_rounded, 'Mind'),
+  HabitIcon('Focus', Icons.auto_awesome_outlined, 'Mind'),
+  HabitIcon('Fire', Icons.local_fire_department_outlined, 'Mind'),
+  HabitIcon('Quit', Icons.block_rounded, 'Quit'),
+  HabitIcon('Money', Icons.attach_money_rounded, 'Money'),
+  // Fitness
+  HabitIcon('Walk', Icons.directions_walk_rounded, 'Fitness'),
+  HabitIcon('Cycle', Icons.directions_bike_rounded, 'Fitness'),
+  HabitIcon('Swim', Icons.pool_rounded, 'Fitness'),
+  HabitIcon('Yoga', Icons.self_improvement_rounded, 'Fitness'),
+  HabitIcon('Hike', Icons.hiking_rounded, 'Fitness'),
+  HabitIcon('Sports', Icons.sports_soccer_rounded, 'Fitness'),
+  HabitIcon('Tennis', Icons.sports_tennis_rounded, 'Fitness'),
+  HabitIcon('Basketball', Icons.sports_basketball_rounded, 'Fitness'),
+  HabitIcon('Martial arts', Icons.sports_martial_arts_rounded, 'Fitness'),
+  HabitIcon('Stretch', Icons.accessibility_new_rounded, 'Fitness'),
+  // Health
+  HabitIcon('Meds', Icons.medication_outlined, 'Health'),
+  HabitIcon('Vitamins', Icons.local_pharmacy_outlined, 'Health'),
+  HabitIcon('Weigh in', Icons.monitor_weight_outlined, 'Health'),
+  HabitIcon('Hygiene', Icons.clean_hands_outlined, 'Health'),
+  HabitIcon('Sunlight', Icons.wb_sunny_outlined, 'Health'),
+  HabitIcon('Check-up', Icons.health_and_safety_outlined, 'Health'),
+  HabitIcon('Skincare', Icons.face_retouching_natural_rounded, 'Health'),
+  HabitIcon('Rest', Icons.airline_seat_flat_outlined, 'Health'),
+  // Mind
+  HabitIcon('Meditate', Icons.spa_outlined, 'Mind'),
+  HabitIcon('Journal', Icons.edit_note_rounded, 'Mind'),
+  HabitIcon('Gratitude', Icons.volunteer_activism_outlined, 'Mind'),
+  HabitIcon('Mood', Icons.mood_rounded, 'Mind'),
+  HabitIcon('Breathe', Icons.air_rounded, 'Mind'),
+  HabitIcon('Pray', Icons.wb_twilight_rounded, 'Mind'),
+  // Learn
+  HabitIcon('Study', Icons.school_outlined, 'Learn'),
+  HabitIcon('Language', Icons.translate_rounded, 'Learn'),
+  HabitIcon('Code', Icons.code_rounded, 'Learn'),
+  HabitIcon('Podcast', Icons.headphones_rounded, 'Learn'),
+  HabitIcon('Idea', Icons.lightbulb_outline_rounded, 'Learn'),
+  HabitIcon('Science', Icons.science_outlined, 'Learn'),
+  HabitIcon('Write', Icons.draw_outlined, 'Learn'),
+  // Work
+  HabitIcon('Work', Icons.work_outline_rounded, 'Work'),
+  HabitIcon('Tasks', Icons.task_alt_rounded, 'Work'),
+  HabitIcon('Inbox', Icons.mail_outline_rounded, 'Work'),
+  HabitIcon('Plan', Icons.event_note_outlined, 'Work'),
+  HabitIcon('Timer', Icons.timer_outlined, 'Work'),
+  HabitIcon('Desk', Icons.computer_rounded, 'Work'),
+  HabitIcon('Goal', Icons.flag_outlined, 'Work'),
+  // Money
+  HabitIcon('Save', Icons.savings_outlined, 'Money'),
+  HabitIcon('Budget', Icons.account_balance_wallet_outlined, 'Money'),
+  HabitIcon('Invest', Icons.show_chart_rounded, 'Money'),
+  HabitIcon('No spend', Icons.money_off_rounded, 'Money'),
+  HabitIcon('Bills', Icons.receipt_long_outlined, 'Money'),
+  // Food
+  HabitIcon('Eat well', Icons.restaurant_rounded, 'Food'),
+  HabitIcon('Cook', Icons.soup_kitchen_outlined, 'Food'),
+  HabitIcon('Veggies', Icons.eco_outlined, 'Food'),
+  HabitIcon('Fruit', Icons.apple_rounded, 'Food'),
+  HabitIcon('Breakfast', Icons.egg_alt_outlined, 'Food'),
+  HabitIcon('Coffee', Icons.coffee_rounded, 'Food'),
+  HabitIcon('Tea', Icons.emoji_food_beverage_outlined, 'Food'),
+  HabitIcon('Meal prep', Icons.kitchen_outlined, 'Food'),
+  // Home
+  HabitIcon('Clean', Icons.cleaning_services_outlined, 'Home'),
+  HabitIcon('Laundry', Icons.local_laundry_service_outlined, 'Home'),
+  HabitIcon('Dishes', Icons.wash_outlined, 'Home'),
+  HabitIcon('Make bed', Icons.bed_outlined, 'Home'),
+  HabitIcon('Plants', Icons.yard_outlined, 'Home'),
+  HabitIcon('Pet', Icons.pets_rounded, 'Home'),
+  HabitIcon('Chores', Icons.home_outlined, 'Home'),
+  HabitIcon('Recycle', Icons.recycling_rounded, 'Home'),
+  // Social
+  HabitIcon('Family', Icons.family_restroom_rounded, 'Social'),
+  HabitIcon('Friends', Icons.groups_outlined, 'Social'),
+  HabitIcon('Call', Icons.call_outlined, 'Social'),
+  HabitIcon('Message', Icons.chat_bubble_outline_rounded, 'Social'),
+  HabitIcon('Kids', Icons.child_care_outlined, 'Social'),
+  HabitIcon('Date night', Icons.wine_bar_outlined, 'Social'),
+  HabitIcon('Gift', Icons.card_giftcard_rounded, 'Social'),
+  HabitIcon('Volunteer', Icons.handshake_outlined, 'Social'),
+  // Travel
+  HabitIcon('Travel', Icons.flight_takeoff_rounded, 'Travel'),
+  HabitIcon('Drive', Icons.directions_car_rounded, 'Travel'),
+  HabitIcon('Train', Icons.train_outlined, 'Travel'),
+  HabitIcon('Commute', Icons.directions_bus_rounded, 'Travel'),
+  HabitIcon('Explore', Icons.explore_outlined, 'Travel'),
+  HabitIcon('Luggage', Icons.luggage_outlined, 'Travel'),
+  HabitIcon('Map', Icons.map_outlined, 'Travel'),
+  HabitIcon('Beach', Icons.beach_access_outlined, 'Travel'),
+  HabitIcon('Outdoors', Icons.landscape_outlined, 'Travel'),
+  HabitIcon('Camp', Icons.forest_outlined, 'Travel'),
+  HabitIcon('City', Icons.location_city_rounded, 'Travel'),
+  HabitIcon('Sail', Icons.sailing_outlined, 'Travel'),
+  // Hobbies
+  HabitIcon('Art', Icons.palette_outlined, 'Hobbies'),
+  HabitIcon('Photo', Icons.photo_camera_outlined, 'Hobbies'),
+  HabitIcon('Games', Icons.sports_esports_outlined, 'Hobbies'),
+  HabitIcon('Piano', Icons.piano_outlined, 'Hobbies'),
+  HabitIcon('Garden', Icons.local_florist_outlined, 'Hobbies'),
+  HabitIcon('Movies', Icons.movie_outlined, 'Hobbies'),
+  HabitIcon('Craft', Icons.construction_rounded, 'Hobbies'),
+  HabitIcon('Dance', Icons.nightlife_rounded, 'Hobbies'),
+  HabitIcon('Sing', Icons.mic_none_rounded, 'Hobbies'),
+  HabitIcon('Puzzle', Icons.extension_outlined, 'Hobbies'),
+  // Quit
+  HabitIcon('No smoking', Icons.smoke_free_rounded, 'Quit'),
+  HabitIcon('No alcohol', Icons.no_drinks_outlined, 'Quit'),
+  HabitIcon('Less phone', Icons.phonelink_erase_rounded, 'Quit'),
+  HabitIcon('No junk food', Icons.no_food_outlined, 'Quit'),
+  HabitIcon('No sugar', Icons.icecream_outlined, 'Quit'),
+  HabitIcon('Less TV', Icons.tv_off_outlined, 'Quit'),
+  HabitIcon('No snooze', Icons.alarm_off_rounded, 'Quit'),
+];
+
+/// Positions in [habitIcons] of the icons under [group], in list order.
+List<int> habitIconsIn(String group) => [
+  for (var i = 0; i < habitIcons.length; i++)
+    if (habitIcons[i].group == group) i,
 ];
 
 /// Units offered for measurable habits, with the default "+" step for each.

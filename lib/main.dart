@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,6 +26,7 @@ class NeonHabitApp extends StatelessWidget {
     required this.repository,
     this.clock,
     this.backupService,
+    this.showSampleHabits = kDebugMode,
   });
 
   final HabitRepository repository;
@@ -34,6 +36,10 @@ class NeonHabitApp extends StatelessWidget {
 
   /// Defaults to the real clock; tests pass a fixed one.
   final AppClock? clock;
+
+  /// Offers "Load sample habits". Debug builds only: release builds never
+  /// show demo data.
+  final bool showSampleHabits;
 
   @override
   Widget build(BuildContext context) => MultiRepositoryProvider(
@@ -63,7 +69,9 @@ class NeonHabitApp extends StatelessWidget {
           theme: buildTheme(accent),
           darkTheme: buildTheme(accent),
           themeMode: ThemeMode.dark,
-          home: const BackupScheduler(child: HomeShell()),
+          home: BackupScheduler(
+            child: HomeShell(showSampleHabits: showSampleHabits),
+          ),
         ),
       ),
     ),

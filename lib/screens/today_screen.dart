@@ -18,10 +18,16 @@ class TodayScreen extends StatefulWidget {
     super.key,
     required this.onOpenInsights,
     required this.onAddHabit,
+    this.showSampleHabits = false,
   });
 
   final ValueChanged<String> onOpenInsights;
   final VoidCallback onAddHabit;
+
+  /// Offers "Load sample habits" on the empty state. Off by default and in
+  /// release builds, so
+  /// release builds never show demo data.
+  final bool showSampleHabits;
 
   @override
   State<TodayScreen> createState() => _TodayScreenState();
@@ -214,7 +220,9 @@ class _TodayScreenState extends State<TodayScreen> {
           if (active.isEmpty)
             _EmptyState(
               onAdd: widget.onAddHabit,
-              onSamples: () => context.read<HabitsCubit>().loadSamples(today),
+              onSamples: widget.showSampleHabits
+                  ? () => context.read<HabitsCubit>().loadSamples(today)
+                  : null,
             )
           else
             for (final h in shown) ...[
@@ -456,10 +464,10 @@ class _HabitTile extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onAdd, required this.onSamples});
+  const _EmptyState({required this.onAdd, this.onSamples});
 
   final VoidCallback onAdd;
-  final VoidCallback onSamples;
+  final VoidCallback? onSamples;
 
   @override
   Widget build(BuildContext context) => NeonCard(
@@ -476,11 +484,13 @@ class _EmptyState extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         PrimaryButton(label: 'Create a habit', onPressed: onAdd),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: onSamples,
-          child: const Text('Load sample habits'),
-        ),
+        if (onSamples != null) ...[
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: onSamples,
+            child: const Text('Load sample habits'),
+          ),
+        ],
       ],
     ),
   );

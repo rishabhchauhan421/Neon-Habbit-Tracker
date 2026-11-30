@@ -18,6 +18,29 @@ Future<void> name(WidgetTester tester, String text) async {
   await tester.pump();
 }
 
+/// Opens an icon tab in the "Make it yours" step.
+Future<void> iconGroup(WidgetTester tester, String group) async {
+  final chip = find.descendant(
+    of: find.byKey(const ValueKey('icon-groups')),
+    matching: find.text(group),
+  );
+  bool onScreen() =>
+      chip.evaluate().isNotEmpty &&
+      tester.getRect(chip).right < 380 &&
+      tester.getRect(chip).left > 10;
+  for (var i = 0; i < 30 && !onScreen(); i++) {
+    // Scroll towards the chip (forward unless it is off the left edge).
+    final back = chip.evaluate().isNotEmpty && tester.getRect(chip).left <= 10;
+    await tester.drag(
+      find.byKey(const ValueKey('icon-groups')),
+      Offset(back ? 120 : -120, 0),
+    );
+    await tester.pump();
+  }
+  await tester.tap(chip);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('defaults create a daily measurable habit', (tester) async {
     await pumpApp(tester);
@@ -106,6 +129,99 @@ void main() {
     final h = habitsOf(tester).state.habits.single;
     expect(habitIcons[h.iconIndex].label, 'Gym');
     expect(h.colorIndex, 2);
+  });
+
+  group('icon picker', () {
+    testWidgets('opens on Fitness with its icons', (tester) async {
+      await pumpApp(tester);
+      await openFlow(tester);
+      await next(tester);
+      for (final i in habitIconsIn('Fitness')) {
+        expect(label('${habitIcons[i].label} icon'), findsOneWidget);
+      }
+      expect(label('Travel icon'), findsNothing);
+      final fitness = tester.widget<NeonChip>(
+        find.ancestor(
+          of: find.text('Fitness'),
+          matching: find.byType(NeonChip),
+        ),
+      );
+      expect(fitness.selected, isTrue);
+    });
+
+    testWidgets('a travel icon can be picked and is saved', (tester) async {
+      await pumpApp(tester);
+      await openFlow(tester);
+      await next(tester);
+      await name(tester, 'Plan a trip');
+      await iconGroup(tester, 'Travel');
+      expect(label('Run icon'), findsNothing);
+      for (final i in habitIconsIn('Travel')) {
+        expect(label('${habitIcons[i].label} icon'), findsOneWidget);
+      }
+      await tapLabel(tester, 'Travel icon');
+      await next(tester);
+      await next(tester);
+      await tapText(tester, 'Create habit');
+      final h = habitsOf(tester).state.habits.single;
+      expect(habitIcons[h.iconIndex].label, 'Travel');
+      expect(h.icon, Icons.flight_takeoff_rounded);
+    });
+
+    testWidgets('switching tabs keeps the picked icon', (tester) async {
+      await pumpApp(tester);
+      await openFlow(tester);
+      await next(tester);
+      await name(tester, 'Cook dinner');
+      await iconGroup(tester, 'Food');
+      await tapLabel(tester, 'Cook icon');
+      await iconGroup(tester, 'Quit');
+      expect(label('No smoking icon'), findsOneWidget);
+      await next(tester);
+      await next(tester);
+      await tapText(tester, 'Create habit');
+      final h = habitsOf(tester).state.habits.single;
+      expect(habitIcons[h.iconIndex].label, 'Cook');
+    });
+
+    testWidgets('every tab shows its icons', (tester) async {
+      await pumpApp(tester);
+      await openFlow(tester);
+      await next(tester);
+      for (final g in habitIconGroups) {
+        await iconGroup(tester, g);
+        for (final i in habitIconsIn(g)) {
+          expect(label('${habitIcons[i].label} icon'), findsOneWidget);
+        }
+      }
+    });
+
+    testWidgets('editing opens on the tab of the habit\'s icon', (
+      tester,
+    ) async {
+      final travel = habitIcons.indexWhere((i) => i.label == 'Luggage');
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'trip', name: 'Pack').copyWith(iconIndex: travel),
+        ],
+      );
+      await longPressText(tester, 'Pack');
+      await tapText(tester, 'Edit habit');
+      await next(tester);
+      expect(label('Luggage icon'), findsOneWidget);
+      expect(label('Run icon'), findsNothing);
+      final box = tester.widget<NeonBox>(
+        find
+            .ancestor(of: label('Luggage icon'), matching: find.byType(NeonBox))
+            .first,
+      );
+      expect(box.selected, isTrue);
+      await next(tester);
+      await next(tester);
+      await tapText(tester, 'Save changes');
+      expect(habitsOf(tester).state.habits.single.iconIndex, travel);
+    });
   });
 
   group('tracking step', () {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show SizedBox;
 import 'package:neon_habit_tracker/main.dart';
@@ -39,5 +40,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('1-day streak'), findsOneWidget);
+  });
+
+  test('sample habits are a debug-build only feature', () async {
+    final app = NeonHabitApp(repository: await makeRepo());
+    expect(app.showSampleHabits, kDebugMode);
   });
 }

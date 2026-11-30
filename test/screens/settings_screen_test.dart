@@ -52,6 +52,14 @@ void main() {
     expect(find.text('Add ${sampleHabits(today).length}'), findsOneWidget);
   });
 
+  testWidgets('release builds hide sample habits', (tester) async {
+    await pumpApp(tester, showSampleHabits: false);
+    await openTab(tester, 'Settings');
+    await scrollTo(tester, find.text('Erase all habits'));
+    expect(find.text('Archived habits'), findsOneWidget);
+    expect(find.text('Load sample habits'), findsNothing);
+  });
+
   testWidgets('archived habits can be restored', (tester) async {
     await pumpApp(
       tester,

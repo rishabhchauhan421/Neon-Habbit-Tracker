@@ -9,7 +9,10 @@ import 'week_screen.dart';
 
 /// The four main tabs plus the glowing "add" button in the middle.
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+  const HomeShell({super.key, this.showSampleHabits = false});
+
+  /// Offers "Load sample habits" on Today and in Settings.
+  final bool showSampleHabits;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -34,13 +37,17 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(
         index: _tab,
         children: [
-          TodayScreen(onOpenInsights: _openInsights, onAddHabit: _addHabit),
+          TodayScreen(
+            onOpenInsights: _openInsights,
+            onAddHabit: _addHabit,
+            showSampleHabits: widget.showSampleHabits,
+          ),
           WeekScreen(onOpenInsights: _openInsights),
           InsightsScreen(
             habitId: _insightsHabitId,
             onSelect: (id) => setState(() => _insightsHabitId = id),
           ),
-          const SettingsScreen(),
+          SettingsScreen(showSampleHabits: widget.showSampleHabits),
         ],
       ),
       bottomNavigationBar: _NeonNavBar(
