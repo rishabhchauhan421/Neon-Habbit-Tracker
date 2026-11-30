@@ -2,6 +2,10 @@
 
 A dark, neon-glow habit tracker built with Flutter, following the "Neon Habit Tracker" design canvas.
 
+<a href="https://play.google.com/store/apps/details?id=com.rishabhchauhan.neon"><img alt="Get it on Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="80"></a>
+
+**Neon** is available on [Google Play](https://play.google.com/store/apps/details?id=com.rishabhchauhan.neon).
+
 ## Screens
 
 - **Today**: date header, longest active streak, week strip (tap a past day to edit it), progress ring, category filters, and one row per habit. The round button ticks a habit, or adds one step to a measurable habit. Tap a row to log a value or open its insights; long-press for options (edit, archive, delete).
