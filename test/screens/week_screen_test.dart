@@ -38,9 +38,10 @@ void main() {
       ],
     );
     await openTab(tester, 'Week');
-    // Mon..Sat elapsed = 6 days x 3 habits = 18 check-ins; 3 + 1 + 1 hit.
-    expect(find.text('28%'), findsOneWidget);
-    expect(find.text('5 of 18 check-ins hit · 1 day left'), findsOneWidget);
+    // Mon..Sat elapsed = 6 days x 2 habits = 12 check-ins; 3 + 1 hit. The
+    // monthly goal keeps its row but stays out of the daily score.
+    expect(find.text('33%'), findsOneWidget);
+    expect(find.text('4 of 12 check-ins hit · 1 day left'), findsOneWidget);
     expect(find.text('3 of 7 days'), findsOneWidget);
     expect(find.text('1 of 2 · weekly goal'), findsOneWidget);
     await scrollTo(tester, find.text('2 of 4 in Nov'));

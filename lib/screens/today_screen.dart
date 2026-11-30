@@ -51,7 +51,9 @@ class _TodayScreenState extends State<TodayScreen> {
     } else {
       cubit.toggleTick(h.id, day);
     }
-    final total = cubit.state.active.length;
+    // Monthly goals aren't part of the daily tracker, so ticking one never
+    // completes (or celebrates) the day.
+    final total = cubit.state.daily.length;
     if (context.read<SettingsCubit>().state.celebrations &&
         before < total &&
         cubit.state.doneCount(day) == total &&
@@ -80,15 +82,32 @@ class _TodayScreenState extends State<TodayScreen> {
       if (active.any((h) => h.isQuit)) _quitting,
     ];
     if (!filters.contains(_filter)) _filter = 'All';
-    final shown = active.where(_matches).toList();
+    final shownDaily = habitsState.daily.where(_matches).toList();
+    final shownMonthly = habitsState.monthly.where(_matches).toList();
     final done = habitsState.doneCount(day);
-    final total = active.length;
+    final total = habitsState.daily.length;
+    final onlyMonthly = total == 0 && active.isNotEmpty;
     final left = total - done;
     final streak = habitsState.longestActiveStreak(
       today,
       weekStartsMonday: settings.weekStartsMonday,
     );
     final isToday = sameDay(day, today);
+
+    Widget tile(Habit h) => _HabitTile(
+      habit: h,
+      day: day,
+      onAct: () => _act(h, day),
+      onOpen: () => h.isMeasurable
+          ? openLog(context, h, day)
+          : widget.onOpenInsights(h.id),
+      onLongPress: () => showHabitOptions(
+        context,
+        h,
+        day: day,
+        onInsights: () => widget.onOpenInsights(h.id),
+      ),
+    );
 
     return SafeArea(
       bottom: false,
@@ -186,7 +205,9 @@ class _TodayScreenState extends State<TodayScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        total == 0
+                        onlyMonthly
+                            ? 'Monthly goals count toward the month, below.'
+                            : total == 0
                             ? 'Add a habit to get started.'
                             : left == 0
                             ? 'All done. Every streak is safe tonight.'
@@ -224,24 +245,29 @@ class _TodayScreenState extends State<TodayScreen> {
                   ? () => context.read<HabitsCubit>().loadSamples(today)
                   : null,
             )
-          else
-            for (final h in shown) ...[
-              _HabitTile(
-                habit: h,
-                day: day,
-                onAct: () => _act(h, day),
-                onOpen: () => h.isMeasurable
-                    ? openLog(context, h, day)
-                    : widget.onOpenInsights(h.id),
-                onLongPress: () => showHabitOptions(
-                  context,
-                  h,
-                  day: day,
-                  onInsights: () => widget.onOpenInsights(h.id),
+          else ...[
+            for (final h in shownDaily) ...[tile(h), const SizedBox(height: 8)],
+            if (shownMonthly.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                header: true,
+                child: Text(
+                  'THIS MONTH · ${monthNames[day.month - 1].toUpperCase()}',
+                  style: AppFonts.label(),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
+              Text(
+                "Monthly goals don't count toward today's progress.",
+                style: AppFonts.body(size: 12, color: Neon.muted),
+              ),
+              const SizedBox(height: 10),
+              for (final h in shownMonthly) ...[
+                tile(h),
+                const SizedBox(height: 8),
+              ],
             ],
+          ],
         ],
       ),
     );
@@ -261,7 +287,7 @@ class _WeekStrip extends StatelessWidget {
     final today = context.read<AppClock>().today;
     final accent = Theme.of(context).colorScheme.primary;
     final start = settings.weekStart(today);
-    final total = habitsState.active.length;
+    final total = habitsState.daily.length;
     return Row(
       children: [
         for (var i = 0; i < 7; i++) ...[

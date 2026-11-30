@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../logic/dates.dart';
+import '../logic/stats.dart';
 import '../models/habit.dart';
 
 /// One repeating on-device reminder: a habit at a time of day, either every
@@ -62,7 +63,8 @@ class ReminderSlot extends Equatable {
 /// Only active habits with their reminder on get slots. A habit on every
 /// day gets one daily slot; otherwise one weekly slot per chosen day. A habit
 /// already done today skips today's nudge: its first fire moves to the next
-/// chosen day. Soonest first, cut to [limit] (iOS keeps at most 64).
+/// chosen day. A monthly goal already met this month stays quiet until the
+/// next month. Soonest first, cut to [limit] (iOS keeps at most 64).
 List<ReminderSlot> planReminders(
   List<Habit> habits, {
   required DateTime now,
@@ -80,13 +82,17 @@ List<ReminderSlot> planReminders(
     final hour = (h.reminderMinutes ~/ 60).clamp(0, 23);
     final minute = h.reminderMinutes % 60;
     final doneToday = h.isDoneOn(today);
+    final monthMet =
+        h.isMonthly && HabitStats(h, today).periodMet(startOfMonth(today));
     final base = _baseId(h.id, usedIds);
     final body = reminderBody(h);
 
     DateTime firstOn(bool Function(DateTime day) allowed) {
-      for (var i = 0; i <= 14; i++) {
+      // 45 days reaches past the end of any month.
+      for (var i = 0; i <= 45; i++) {
         final day = addDays(today, i);
         if (!allowed(day)) continue;
+        if (monthMet && day.month == today.month) continue;
         final at = DateTime(day.year, day.month, day.day, hour, minute);
         if (!at.isAfter(now)) continue;
         if (i == 0 && doneToday) continue;

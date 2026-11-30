@@ -42,13 +42,15 @@ class _WeekScreenState extends State<WeekScreen> {
       (i) => addDays(start, i),
     ).where((d) => !d.isAfter(today)).toList();
     final daysLeft = 7 - elapsed.length;
+    // The week score is daily check-ins, so monthly goals stay out of it.
+    final scored = habitsState.daily;
     var hits = 0;
-    for (final h in habits) {
+    for (final h in scored) {
       for (final d in elapsed) {
         if (h.isDoneOn(d)) hits++;
       }
     }
-    final checks = habits.length * elapsed.length;
+    final checks = scored.length * elapsed.length;
     final score = checks == 0 ? 0 : (100 * hits / checks).round();
 
     return SafeArea(
