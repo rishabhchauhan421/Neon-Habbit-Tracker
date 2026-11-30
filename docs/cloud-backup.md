@@ -98,3 +98,13 @@ isn't set up for this build of the app."
 
 Test on a real iPhone signed in to iCloud with iCloud Drive on (the simulator
 works too if you sign in to iCloud in its Settings app).
+
+## Troubleshooting Google Drive
+
+The Settings snackbar shows the reason. The usual causes:
+
+| What you see | What to fix |
+| --- | --- |
+| "Google sign-in was cancelled…" right after picking an account, or "isn't set up for this build" | The SHA-1 of the key that signed **this** build isn't on the Android OAuth client. Each install path has its own key: `flutter run` / local APKs use your debug key (and release builds here are signed with the debug key too, see `android/app/build.gradle.kts`), Play installs use the Play App Signing key. Get your local SHA-1 with `cd android && ./gradlew signingReport` and add it (as an extra Android client with the same package if needed). |
+| "Google Drive access was not allowed" | The consent screen is in Testing and your account isn't a test user, or `drive.appdata` isn't added under Data access. |
+| "The Google Drive API is turned off…" | Enable the Google Drive API in the same Google Cloud project as the OAuth clients. |

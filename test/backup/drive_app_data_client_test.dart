@@ -117,6 +117,59 @@ void main() {
 
     test('507 storage full', () => expectMessage(507, 'storage is full'));
 
+    Future<void> expectGoogleError(
+      int status,
+      Map<String, Object> error,
+      String text,
+    ) async {
+      reply = (_) => json({'error': error}, status);
+      await expectLater(
+        client().find(),
+        throwsA(
+          isA<BackupException>().having(
+            (e) => e.message,
+            'message',
+            contains(text),
+          ),
+        ),
+      );
+    }
+
+    test('Drive API turned off (old and new error shapes)', () async {
+      await expectGoogleError(403, {
+        'message': 'Drive API has not been used',
+        'errors': [
+          {'reason': 'accessNotConfigured'},
+        ],
+      }, 'Drive API is turned off');
+      await expectGoogleError(403, {
+        'message': 'Drive API has not been used',
+        'details': [
+          {'reason': 'SERVICE_DISABLED'},
+        ],
+      }, 'Enable it under APIs & Services');
+    });
+
+    test('quota exceeded', () async {
+      await expectGoogleError(403, {
+        'errors': [
+          {'reason': 'storageQuotaExceeded'},
+        ],
+      }, 'storage is full');
+    });
+
+    test("Google's message is included", () async {
+      await expectGoogleError(403, {
+        'message': 'Insufficient Permission',
+        'errors': [
+          {'reason': 'insufficientPermissions'},
+        ],
+      }, 'refused access: Insufficient Permission');
+      await expectGoogleError(500, {
+        'message': 'Backend Error',
+      }, '(500: Backend Error)');
+    });
+
     test('other statuses', () => expectMessage(500, '(500)'));
 
     test('no connection', () async {

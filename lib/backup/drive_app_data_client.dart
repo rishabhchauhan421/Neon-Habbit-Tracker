@@ -101,13 +101,40 @@ class DriveAppDataClient {
       );
     }
     if (res.statusCode >= 200 && res.statusCode < 300) return res;
-    throw BackupException(switch (res.statusCode) {
-      401 || 403 =>
-        'Google Drive refused access. Disconnect and connect again in '
-            'Settings.',
-      507 => 'Your Google storage is full.',
-      _ => 'Google Drive had a problem (${res.statusCode}). Try again later.',
+    final (reason, message) = _googleError(res.body);
+    throw BackupException(switch ((res.statusCode, reason)) {
+      (403, 'accessNotConfigured' || 'SERVICE_DISABLED') =>
+        'The Google Drive API is turned off for this app in Google Cloud. '
+            'Enable it under APIs & Services.',
+      (403, 'storageQuotaExceeded') ||
+      (507, _) => 'Your Google storage is full.',
+      (401, _) || (403, _) =>
+        'Google Drive refused access${message == null ? '' : ': $message'}. '
+            'Disconnect and connect again in Settings.',
+      _ =>
+        'Google Drive had a problem (${res.statusCode}'
+            '${message == null ? '' : ': $message'}). Try again later.',
     });
+  }
+
+  /// The `reason` and `message` from a Google API error body, if any.
+  static (String?, String?) _googleError(String body) {
+    try {
+      final err =
+          (jsonDecode(body) as Map<String, dynamic>)['error']
+              as Map<String, dynamic>;
+      final errors = err['errors'] as List?;
+      var reason = errors == null || errors.isEmpty
+          ? null
+          : (errors.first as Map<String, dynamic>)['reason'] as String?;
+      for (final d in (err['details'] as List?) ?? const []) {
+        final r = (d as Map<String, dynamic>)['reason'];
+        if (r is String) reason ??= r;
+      }
+      return (reason, err['message'] as String?);
+    } on Object {
+      return (null, null);
+    }
   }
 
   static RemoteBackup _info(Map<String, dynamic> f) => RemoteBackup(
