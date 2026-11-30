@@ -18,9 +18,11 @@ import 'package:neon_habit_tracker/state/app_clock.dart';
 import 'package:neon_habit_tracker/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_app_updater.dart';
 import 'fake_backup_service.dart';
 import 'fake_reminder_scheduler.dart';
 
+export 'fake_app_updater.dart';
 export 'fake_backup_service.dart';
 export 'fake_reminder_scheduler.dart';
 
@@ -117,6 +119,7 @@ Future<HabitRepository> pumpApp(
   List<Habit> habits = const [],
   CloudBackupService? backup,
   FakeReminderScheduler? reminders,
+  FakeAppUpdater? updater,
   AppClock? clock,
   bool showSampleHabits = true,
 }) async {
@@ -132,6 +135,7 @@ Future<HabitRepository> pumpApp(
       clock: clock ?? fixedClock,
       backupService: backup ?? FakeBackupService(),
       reminderScheduler: reminders ?? FakeReminderScheduler(),
+      appUpdater: updater ?? FakeAppUpdater(),
       showSampleHabits: showSampleHabits,
     ),
   );

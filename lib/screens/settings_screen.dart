@@ -8,6 +8,7 @@ import '../state/backup_cubit.dart';
 import '../state/habits_cubit.dart';
 import '../state/reminders_cubit.dart';
 import '../state/settings_cubit.dart';
+import '../state/update_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
 import 'habit_actions.dart';
@@ -122,6 +123,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+          const _AboutGroup(),
         ],
       ),
     );
@@ -315,6 +317,71 @@ class _Group extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The installed version and, in store builds, update status: tap to
+/// check, update, or restart into a downloaded update.
+class _AboutGroup extends StatelessWidget {
+  const _AboutGroup();
+
+  @override
+  Widget build(BuildContext context) {
+    final u = context.watch<UpdateCubit>().state;
+    final cubit = context.read<UpdateCubit>();
+    if (!u.supported && u.currentVersion == null) return const SizedBox();
+    final (String? subtitle, VoidCallback? onTap) = switch (u.status) {
+      _ when !u.supported => (null, null),
+      UpdateStatus.idle => (
+        'Tap to check for updates',
+        () {
+          cubit.check(manual: true);
+        },
+      ),
+      UpdateStatus.checking => ('Checking for updates…', null),
+      UpdateStatus.upToDate => (
+        'You have the latest version',
+        () {
+          cubit.check(manual: true);
+        },
+      ),
+      UpdateStatus.available => (
+        u.update?.version == null
+            ? 'Update available. Tap to update.'
+            : 'Version ${u.update!.version} is out. Tap to update.',
+        cubit.update,
+      ),
+      UpdateStatus.downloading => ('Downloading the update…', null),
+      UpdateStatus.ready => (
+        'Update downloaded. Tap to restart.',
+        cubit.restart,
+      ),
+      UpdateStatus.failed => (
+        'The update didn\'t finish. Tap to retry.',
+        () {
+          cubit.check(manual: true);
+        },
+      ),
+    };
+    return _Group(
+      label: 'ABOUT',
+      children: [
+        _Row(
+          title: 'Version',
+          subtitle: subtitle,
+          value: u.currentVersion,
+          onTap: onTap,
+          trailing:
+              u.status == UpdateStatus.checking ||
+                  u.status == UpdateStatus.downloading
+              ? const Padding(
+                  padding: EdgeInsets.only(left: 12),
+                  child: _Spinner(),
+                )
+              : null,
+        ),
+      ],
+    );
+  }
 }
 
 /// The Reminders switch, with what's stopping reminders when something is.
