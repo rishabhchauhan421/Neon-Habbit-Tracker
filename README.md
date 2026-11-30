@@ -63,12 +63,33 @@ lib/
   state/habits_cubit.dart      habit list state
   state/settings_cubit.dart    settings state
   state/backup_cubit.dart      cloud backup state
+  state/reminders_cubit.dart   keeps on-device reminders in step with habits
+  reminders/                   reminder plan and the local notification scheduler
   backup/                      backup file, schedule, Drive and iCloud services
   state/app_clock.dart         "today"
   widgets/neon.dart            shared neon UI pieces
   screens/                     one file per screen
 ```
 
-## Not built yet
+## Reminders
 
-- Reminders are saved per habit but don't fire notifications yet; that needs `flutter_local_notifications` plus Android and iOS permission setup.
+Reminders are on-device scheduled notifications, like alarms: no server, no
+push, no account. Each habit with "Remind me" on gets a repeating reminder at
+its time on its days (one daily reminder when every day is picked), scheduled
+with `flutter_local_notifications` in the phone's own time zone. The phone's
+alarm service fires them with the app closed, and puts them back after a
+restart or app update.
+
+- A habit already done today skips today's reminder and rings again next time.
+- The Settings "Reminders" switch turns every reminder off or on.
+- Permission is asked only when you switch a reminder on: the "Remind me"
+  switch, saving a new habit with its reminder on, or the Settings switch.
+  Never at launch. Android 13+ shows its notification prompt; for reminders
+  at the exact minute, Android 12+ also needs "Alarms & reminders", which the
+  app asks about once right after, and Settings offers again if declined.
+  Without it they still arrive, possibly a few minutes late.
+- iOS asks for notification permission the same way, and keeps at most 64 pending reminders (the soonest are kept).
+- Reminders are rescheduled whenever a habit changes and when the app comes
+  back to the foreground (new day, new time zone, changed permissions).
+
+See `docs/reminders-testing.md` for checking them on a real phone.

@@ -20,6 +20,7 @@ class HabitRepository {
   static const kBackupFrequency = 'backup.frequency';
   static const kBackupLast = 'backup.lastAt';
   static const kBackupAccount = 'backup.account';
+  static const kExactAlarmOffered = 'reminders.exactAlarmOffered';
 
   final SharedPreferences _prefs;
 
@@ -81,4 +82,10 @@ class HabitRepository {
   Future<void> saveBackupAccount(String? account) => account == null
       ? _prefs.remove(kBackupAccount)
       : _prefs.setString(kBackupAccount, account);
+
+  /// Whether the "ring on time?" prompt for exact alarms has been shown.
+  bool loadExactAlarmOffered() => _prefs.getBool(kExactAlarmOffered) ?? false;
+
+  Future<void> saveExactAlarmOffered() =>
+      _prefs.setBool(kExactAlarmOffered, true);
 }

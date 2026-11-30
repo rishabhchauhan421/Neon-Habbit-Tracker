@@ -6,6 +6,7 @@ import '../data/sample_habits.dart';
 import '../state/app_clock.dart';
 import '../state/backup_cubit.dart';
 import '../state/habits_cubit.dart';
+import '../state/reminders_cubit.dart';
 import '../state/settings_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
@@ -69,13 +70,12 @@ class SettingsScreen extends StatelessWidget {
                   !settings.weekStartsMonday,
                 ),
               ),
-              _Row(
-                title: 'Reminders',
-                trailing: NeonSwitch(
-                  label: 'Reminders',
-                  value: settings.reminders,
-                  onChanged: settingsCubit.setReminders,
-                ),
+              _RemindersRow(
+                on: settings.reminders,
+                onChanged: (on) {
+                  settingsCubit.setReminders(on);
+                  if (on) context.read<RemindersCubit>().reminderTurnedOn();
+                },
               ),
               _Row(
                 title: 'Celebrations',
@@ -315,6 +315,39 @@ class _Group extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The Reminders switch, with what's stopping reminders when something is.
+class _RemindersRow extends StatelessWidget {
+  const _RemindersRow({required this.on, required this.onChanged});
+
+  final bool on;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = context.watch<RemindersCubit>().state;
+    final cubit = context.read<RemindersCubit>();
+    final (String? subtitle, VoidCallback? fix) = switch (r) {
+      _ when !r.supported => (null, null),
+      _ when !on => ('Off for every habit', null),
+      _ when r.blocked => (
+        'Notifications are blocked. Tap to allow.',
+        cubit.allowNotifications,
+      ),
+      _ when r.inexact => (
+        'May arrive a few minutes late. Tap to ring on time.',
+        cubit.allowExactAlarms,
+      ),
+      _ => ('Rings on this phone at each habit\'s time', null),
+    };
+    return _Row(
+      title: 'Reminders',
+      subtitle: subtitle,
+      onTap: fix,
+      trailing: NeonSwitch(label: 'Reminders', value: on, onChanged: onChanged),
+    );
+  }
 }
 
 class _Row extends StatelessWidget {
