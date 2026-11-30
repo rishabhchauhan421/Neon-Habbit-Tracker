@@ -10,6 +10,7 @@ import 'package:neon_habit_tracker/state/backup_cubit.dart';
 import 'package:neon_habit_tracker/main.dart';
 import 'package:neon_habit_tracker/screens/home_shell.dart';
 import 'package:neon_habit_tracker/state/habits_cubit.dart';
+import 'package:neon_habit_tracker/state/reminders_cubit.dart';
 import 'package:neon_habit_tracker/state/settings_cubit.dart';
 import 'package:neon_habit_tracker/models/habit.dart';
 import 'package:neon_habit_tracker/data/habit_repository.dart';
@@ -18,8 +19,10 @@ import 'package:neon_habit_tracker/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_backup_service.dart';
+import 'fake_reminder_scheduler.dart';
 
 export 'fake_backup_service.dart';
+export 'fake_reminder_scheduler.dart';
 
 /// Saturday 28 November 2026, the "today" used across the tests.
 final today = DateTime(2026, 11, 28);
@@ -113,6 +116,7 @@ Future<HabitRepository> pumpApp(
   HabitRepository? repository,
   List<Habit> habits = const [],
   CloudBackupService? backup,
+  FakeReminderScheduler? reminders,
   AppClock? clock,
   bool showSampleHabits = true,
 }) async {
@@ -127,6 +131,7 @@ Future<HabitRepository> pumpApp(
       repository: repo,
       clock: clock ?? fixedClock,
       backupService: backup ?? FakeBackupService(),
+      reminderScheduler: reminders ?? FakeReminderScheduler(),
       showSampleHabits: showSampleHabits,
     ),
   );
@@ -158,6 +163,10 @@ HabitsCubit habitsOf(WidgetTester tester) => tester
 BackupCubit backupOf(WidgetTester tester) => tester
     .element(find.byType(HomeShell, skipOffstage: false))
     .read<BackupCubit>();
+
+RemindersCubit remindersOf(WidgetTester tester) => tester
+    .element(find.byType(HomeShell, skipOffstage: false))
+    .read<RemindersCubit>();
 
 SettingsCubit settingsOf(WidgetTester tester) => tester
     .element(find.byType(HomeShell, skipOffstage: false))
