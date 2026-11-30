@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:neon_habit_tracker/backup/cloud_backup_service.dart';
@@ -150,5 +151,68 @@ void main() {
     content = 'hello';
     expect((await s.latest())!.sizeBytes, 5);
     expect(await s.download(), 'hello');
+  });
+
+  group('signInError', () {
+    GoogleSignInException ex(GoogleSignInExceptionCode code, [String? d]) =>
+        GoogleSignInException(code: code, description: d);
+
+    String message(Object e) => (e as BackupException).message;
+
+    test('interrupted is a silent cancel', () {
+      expect(
+        signInError(ex(GoogleSignInExceptionCode.interrupted)),
+        isA<BackupCancelled>(),
+      );
+    });
+
+    test(
+      'canceled sign-in points at the SHA-1, since misconfig looks the same',
+      () {
+        final m = message(
+          signInError(
+            ex(
+              GoogleSignInExceptionCode.canceled,
+              '[16] Account reauth failed.',
+            ),
+          ),
+        );
+        expect(m, contains('SHA-1'));
+        expect(m, contains('[16] Account reauth failed.'));
+      },
+    );
+
+    test('canceled Drive consent says access was not allowed', () {
+      expect(
+        message(
+          signInError(ex(GoogleSignInExceptionCode.canceled), drive: true),
+        ),
+        'Google Drive access was not allowed.',
+      );
+    });
+
+    test('configuration errors name what to check', () {
+      for (final code in [
+        GoogleSignInExceptionCode.clientConfigurationError,
+        GoogleSignInExceptionCode.providerConfigurationError,
+      ]) {
+        final m = message(
+          signInError(ex(code, 'Developer console is not set up')),
+        );
+        expect(m, contains('package name and SHA-1'));
+        expect(m, contains('Developer console is not set up'));
+      }
+    });
+
+    test('anything else includes the description', () {
+      expect(
+        message(signInError(ex(GoogleSignInExceptionCode.unknownError, 'x'))),
+        "Couldn't sign in to Google. (x)",
+      );
+      expect(
+        message(signInError(ex(GoogleSignInExceptionCode.unknownError, ''))),
+        "Couldn't sign in to Google.",
+      );
+    });
   });
 }

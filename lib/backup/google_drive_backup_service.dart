@@ -24,6 +24,34 @@ abstract class GoogleAuth {
   Future<void> signOut();
 }
 
+/// Turns a Google Sign-In failure into something the user can act on.
+///
+/// On Android, Credential Manager reports a misconfigured app (an
+/// unregistered signing-key SHA-1, a wrong client id) as "canceled", so a
+/// cancel is not silent: it says what to check.
+Object signInError(GoogleSignInException e, {bool drive = false}) {
+  final detail = e.description == null || e.description!.isEmpty
+      ? ''
+      : ' (${e.description})';
+  return switch (e.code) {
+    GoogleSignInExceptionCode.interrupted => const BackupCancelled(),
+    GoogleSignInExceptionCode.canceled => BackupException(
+      drive
+          ? 'Google Drive access was not allowed.$detail'
+          : 'Google sign-in was cancelled. If you did not cancel it, this '
+                "build's signing key (SHA-1) is probably not registered in "
+                'Google Cloud.$detail',
+    ),
+    GoogleSignInExceptionCode.clientConfigurationError ||
+    GoogleSignInExceptionCode.providerConfigurationError => BackupException(
+      "Google sign-in isn't set up for this build of the app. Check the "
+      'Android client (package name and SHA-1) and the web client id in '
+      'Google Cloud.$detail',
+    ),
+    _ => BackupException("Couldn't sign in to Google.$detail"),
+  };
+}
+
 /// [GoogleAuth] backed by the google_sign_in plugin.
 class PluginGoogleAuth implements GoogleAuth {
   PluginGoogleAuth({this.serverClientId, this.clientId});
@@ -67,18 +95,7 @@ class PluginGoogleAuth implements GoogleAuth {
       );
       return _account!.email;
     } on GoogleSignInException catch (e) {
-      throw switch (e.code) {
-        GoogleSignInExceptionCode.canceled ||
-        GoogleSignInExceptionCode.interrupted => const BackupCancelled(),
-        GoogleSignInExceptionCode.clientConfigurationError ||
-        GoogleSignInExceptionCode.providerConfigurationError =>
-          const BackupException(
-            "Google sign-in isn't set up for this build of the app.",
-          ),
-        _ => BackupException(
-          "Couldn't sign in to Google${e.description == null ? '' : ': ${e.description}'}",
-        ),
-      };
+      throw signInError(e);
     }
   }
 
@@ -95,10 +112,7 @@ class PluginGoogleAuth implements GoogleAuth {
         promptIfNecessary: prompt,
       );
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) {
-        throw const BackupCancelled();
-      }
-      rethrow;
+      throw signInError(e, drive: true);
     }
   }
 
