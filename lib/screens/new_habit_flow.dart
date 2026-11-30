@@ -8,6 +8,7 @@ import '../logic/dates.dart';
 import '../models/habit.dart';
 import '../state/app_clock.dart';
 import '../state/habits_cubit.dart';
+import '../state/reminders_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
 
@@ -98,8 +99,19 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
     }
   }
 
+  /// Asks for notification permission once per visit to the flow, when a
+  /// reminder is switched on.
+  bool _askedForReminders = false;
+
+  void _reminderTurnedOn() {
+    if (_askedForReminders) return;
+    _askedForReminders = true;
+    context.read<RemindersCubit>().reminderTurnedOn();
+  }
+
   void _save() {
     final cubit = context.read<HabitsCubit>();
+    final reminders = context.read<RemindersCubit>();
     final measurable = _type == HabitType.measurable;
     final target = double.tryParse(_target.text.trim().replaceAll(',', '.'));
     final base =
@@ -131,7 +143,10 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
     } else {
       cubit.save(h);
     }
+    // A new habit's reminder starts on, so saving it is switching it on.
+    final switchedOn = _reminder && !(widget.editing?.reminder ?? false);
     Navigator.pop(context);
+    if (switchedOn && !_askedForReminders) reminders.reminderTurnedOn();
   }
 
   void _setGoalDays(int n) => setState(() {
@@ -719,7 +734,10 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
                 NeonSwitch(
                   label: 'Reminder',
                   value: _reminder,
-                  onChanged: (v) => setState(() => _reminder = v),
+                  onChanged: (v) {
+                    setState(() => _reminder = v);
+                    if (v) _reminderTurnedOn();
+                  },
                 ),
               ],
             ),

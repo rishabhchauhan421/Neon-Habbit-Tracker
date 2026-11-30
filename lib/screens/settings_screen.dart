@@ -72,7 +72,10 @@ class SettingsScreen extends StatelessWidget {
               ),
               _RemindersRow(
                 on: settings.reminders,
-                onChanged: settingsCubit.setReminders,
+                onChanged: (on) {
+                  settingsCubit.setReminders(on);
+                  if (on) context.read<RemindersCubit>().reminderTurnedOn();
+                },
               ),
               _Row(
                 title: 'Celebrations',

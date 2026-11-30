@@ -80,7 +80,6 @@ class RemindersCubit extends Cubit<RemindersState> {
   final AppClock _clock;
 
   final _subs = <StreamSubscription<Object?>>[];
-  bool _askedThisRun = false;
   bool _started = false;
   bool? _remindersOn;
 
@@ -118,6 +117,30 @@ class RemindersCubit extends Cubit<RemindersState> {
       await _updatePermissions(await _scheduler.check());
     } on Object catch (e) {
       debugPrint('Reminder refresh failed: $e');
+    }
+    await sync();
+  }
+
+  /// The user just switched a reminder on (a habit's "Remind me", or the
+  /// Settings switch): the moment to ask for notification permission, and
+  /// then, once, whether Android may ring at the exact minute. Nothing is
+  /// asked at launch.
+  Future<void> reminderTurnedOn() async {
+    if (!state.supported || isClosed) return;
+    try {
+      var p = state.permissions;
+      if (!p.canNotify) {
+        p = await _scheduler.requestNotifications();
+        await _updatePermissions(p);
+      }
+      if (isClosed) return;
+      if (p.canNotify &&
+          p.exactAlarms == false &&
+          !_repo.loadExactAlarmOffered()) {
+        emit(state.copyWith(offerExactAlarms: true));
+      }
+    } on Object catch (e) {
+      debugPrint('Could not ask for reminder permission: $e');
     }
     await sync();
   }
@@ -174,25 +197,9 @@ class RemindersCubit extends Cubit<RemindersState> {
       limit: _scheduler.maxPending,
     );
     try {
-      var p = state.permissions;
-      if (plan.isNotEmpty && !p.canNotify && !_askedThisRun) {
-        _askedThisRun = true;
-        p = await _scheduler.requestNotifications();
-        await _updatePermissions(p);
-      }
-      await _scheduler.sync(plan, exact: p.canRingExactly);
+      await _scheduler.sync(plan, exact: state.permissions.canRingExactly);
       if (isClosed) return;
-      emit(
-        state.copyWith(
-          scheduled: plan.length,
-          offerExactAlarms:
-              state.offerExactAlarms ||
-              (plan.isNotEmpty &&
-                  p.canNotify &&
-                  p.exactAlarms == false &&
-                  !_repo.loadExactAlarmOffered()),
-        ),
-      );
+      emit(state.copyWith(scheduled: plan.length));
     } on Object catch (e) {
       debugPrint('Could not schedule reminders: $e');
     }

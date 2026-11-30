@@ -82,12 +82,13 @@ restart or app update.
 
 - A habit already done today skips today's reminder and rings again next time.
 - The Settings "Reminders" switch turns every reminder off or on.
-- Android 13+ asks for notification permission when the first reminder is set.
-  For reminders at the exact minute, Android 12+ also needs "Alarms &
-  reminders"; the app asks once, and Settings offers it again if declined.
+- Permission is asked only when you switch a reminder on: the "Remind me"
+  switch, saving a new habit with its reminder on, or the Settings switch.
+  Never at launch. Android 13+ shows its notification prompt; for reminders
+  at the exact minute, Android 12+ also needs "Alarms & reminders", which the
+  app asks about once right after, and Settings offers again if declined.
   Without it they still arrive, possibly a few minutes late.
-- iOS asks for notification permission when the first reminder is set, and
-  keeps at most 64 pending reminders (the soonest are kept).
+- iOS asks for notification permission the same way, and keeps at most 64 pending reminders (the soonest are kept).
 - Reminders are rescheduled whenever a habit changes and when the app comes
   back to the foreground (new day, new time zone, changed permissions).
 

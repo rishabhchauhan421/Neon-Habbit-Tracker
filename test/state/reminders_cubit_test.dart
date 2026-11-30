@@ -139,37 +139,67 @@ void main() {
     expect(phone.syncs, before);
   });
 
-  test('asks for notifications when the first reminder is set', () async {
-    await setUpWith(
-      const [],
-      scheduler: FakeReminderScheduler(notifications: false),
-    );
-    await cubit.start();
-    expect(phone.calls, isNot(contains('requestNotifications')));
-    expect(cubit.state.blocked, isTrue);
-
-    habits.add(withReminder('a'));
-    await settle();
-    expect(phone.calls, contains('requestNotifications'));
-    expect(cubit.state.blocked, isFalse);
-    expect(phone.scheduled, hasLength(1));
-  });
-
-  test('asks at most once per run when declined', () async {
+  test('nothing is asked at launch, even with saved reminders', () async {
     await setUpWith(
       [withReminder('a')],
       scheduler: FakeReminderScheduler(
         notifications: false,
-        grantOnRequest: false,
+        exactAlarms: false,
       ),
     );
     await cubit.start();
     habits.add(withReminder('b'));
     await settle();
-    expect(phone.calls.where((c) => c == 'requestNotifications'), hasLength(1));
+    expect(phone.calls, isNot(contains('requestNotifications')));
+    expect(cubit.state.offerExactAlarms, isFalse);
     expect(cubit.state.blocked, isTrue);
     // Still scheduled, so they ring as soon as notifications are allowed.
     expect(phone.scheduled, hasLength(2));
+  });
+
+  test('switching a reminder on asks for notifications', () async {
+    await setUpWith(
+      const [],
+      scheduler: FakeReminderScheduler(notifications: false),
+    );
+    await cubit.start();
+    habits.add(withReminder('a'));
+    await cubit.reminderTurnedOn();
+    expect(phone.calls, contains('requestNotifications'));
+    expect(cubit.state.blocked, isFalse);
+    expect(phone.scheduled, hasLength(1));
+  });
+
+  test('switching on with permission already granted asks nothing', () async {
+    await setUpWith(const []);
+    await cubit.start();
+    await cubit.reminderTurnedOn();
+    expect(phone.calls, isNot(contains('requestNotifications')));
+    expect(cubit.state.offerExactAlarms, isFalse);
+  });
+
+  test('declined: no exact-alarm offer, no settings page', () async {
+    await setUpWith(
+      const [],
+      scheduler: FakeReminderScheduler(
+        notifications: false,
+        exactAlarms: false,
+        grantOnRequest: false,
+      ),
+    );
+    await cubit.start();
+    await cubit.reminderTurnedOn();
+    expect(phone.calls, isNot(contains('openSettings')));
+    expect(cubit.state.offerExactAlarms, isFalse);
+    expect(cubit.state.blocked, isTrue);
+  });
+
+  test('a failing prompt still syncs', () async {
+    await setUpWith([withReminder('a')], scheduler: _FailingRequest());
+    await cubit.start();
+    final before = phone.syncs;
+    await cubit.reminderTurnedOn();
+    expect(phone.syncs, before + 1);
   });
 
   test(
@@ -210,14 +240,16 @@ void main() {
     await cubit.start();
     expect(phone.lastExact, isFalse);
     expect(cubit.state.inexact, isTrue);
+    expect(cubit.state.offerExactAlarms, isFalse);
+
+    await cubit.reminderTurnedOn();
     expect(cubit.state.offerExactAlarms, isTrue);
 
     await cubit.dismissExactAlarmOffer();
     expect(cubit.state.offerExactAlarms, isFalse);
     expect(repo.loadExactAlarmOffered(), isTrue);
 
-    habits.add(withReminder('b'));
-    await settle();
+    await cubit.reminderTurnedOn();
     expect(cubit.state.offerExactAlarms, isFalse);
   });
 
@@ -228,17 +260,9 @@ void main() {
       prefs: {HabitRepository.kExactAlarmOffered: true},
     );
     await cubit.start();
+    await cubit.reminderTurnedOn();
     expect(cubit.state.offerExactAlarms, isFalse);
     expect(cubit.state.inexact, isTrue);
-  });
-
-  test('no exact-alarm offer without any reminders', () async {
-    await setUpWith(
-      const [],
-      scheduler: FakeReminderScheduler(exactAlarms: false),
-    );
-    await cubit.start();
-    expect(cubit.state.offerExactAlarms, isFalse);
   });
 
   test('allowExactAlarms switches to exact scheduling', () async {
@@ -323,6 +347,7 @@ void main() {
     );
     expect(c.state.supported, isFalse);
     await c.start();
+    await c.reminderTurnedOn();
     await c.refresh();
     await c.sync();
     expect(c.state.blocked, isFalse);
@@ -342,6 +367,7 @@ void main() {
     expect(phone.syncs, before);
     await cubit.sync();
     await cubit.refresh();
+    await cubit.reminderTurnedOn();
   });
 
   group('UnsupportedReminderScheduler', () {
@@ -374,4 +400,12 @@ void main() {
 class _FailingInit extends FakeReminderScheduler {
   @override
   Future<void> init() async => throw StateError('no time zone');
+}
+
+class _FailingRequest extends FakeReminderScheduler {
+  _FailingRequest() : super(notifications: false);
+
+  @override
+  Future<ReminderPermissions> requestNotifications() async =>
+      throw StateError('no activity');
 }
