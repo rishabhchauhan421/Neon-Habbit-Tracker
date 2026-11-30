@@ -201,7 +201,11 @@ void main() {
       expect(habitsOf(tester).state.byId('m')!.isDoneOn(today), isTrue);
       await scrollTo(tester, find.text('0 of 1 done', findRichText: true));
       expect(find.text('0 of 1 done', findRichText: true), findsOneWidget);
-      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text('Call mum marked done'), findsOneWidget);
+      expect(
+        find.text('All done. Every streak is safe tonight.'),
+        findsNothing,
+      );
     });
 
     testWidgets('never trigger the all-done celebration', (tester) async {
@@ -293,7 +297,8 @@ void main() {
         habits: [tickHabit(id: 'b', name: 'B')],
       );
       await tapLabel(tester, 'Mark B done');
-      expect(find.byType(SnackBar), findsNothing);
+      // Only the Undo bar; the card still says the day is done.
+      expect(find.text('B marked done'), findsOneWidget);
       expect(
         find.text('All done. Every streak is safe tonight.'),
         findsOneWidget,
@@ -387,7 +392,7 @@ void main() {
   });
 
   group('row actions', () {
-    testWidgets('tapping a tick habit opens its insights', (tester) async {
+    testWidgets('tapping anywhere on a tick habit ticks it', (tester) async {
       await pumpApp(
         tester,
         habits: [
@@ -396,16 +401,30 @@ void main() {
         ],
       );
       await tapText(tester, 'Gym');
-      expect(find.text('INSIGHTS'), findsOneWidget);
-      expect(find.text('Last 20 weeks'), findsOneWidget);
+      expect(habitsOf(tester).state.byId('b')!.isDoneOn(today), isTrue);
+      expect(find.text('INSIGHTS'), findsNothing);
+      await tapText(tester, 'Gym');
+      expect(habitsOf(tester).state.byId('b')!.isDoneOn(today), isFalse);
     });
 
-    testWidgets('tapping a measurable habit opens the log screen', (
-      tester,
-    ) async {
+    testWidgets('tapping a measurable habit adds one step', (tester) async {
       await pumpApp(tester, habits: [measurableHabit(name: 'Run')]);
       await tapText(tester, 'Run');
-      expect(find.text('Save 0 km'), findsOneWidget);
+      expect(habitsOf(tester).state.byId('m')!.valueOn(today), 0.5);
+      expect(find.text('0.5 / 5 km'), findsOneWidget);
+    });
+
+    testWidgets('long press on a tick habit still offers insights', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        habits: [tickHabit(id: 'a', name: 'Piano')],
+      );
+      await longPressText(tester, 'Piano');
+      await tester.tap(find.widgetWithText(ListTile, 'Insights'));
+      await tester.pumpAndSettle();
+      expect(find.text('INSIGHTS'), findsOneWidget);
     });
 
     testWidgets('long press: archive', (tester) async {
@@ -438,11 +457,12 @@ void main() {
       expect(find.text('No habits yet'), findsOneWidget);
     });
 
-    testWidgets('long press: log a value for a measurable habit', (
+    testWidgets('long press on a measurable habit: options from the sheet', (
       tester,
     ) async {
       await pumpApp(tester, habits: [measurableHabit(name: 'Run')]);
       await longPressText(tester, 'Run');
+      await tapText(tester, 'Options');
       await tapText(tester, 'Log a value');
       expect(find.text('Save 0 km'), findsOneWidget);
     });
