@@ -19,6 +19,9 @@ Habit remind(
   HabitDirection direction = HabitDirection.build,
   double? target,
   String unit = '',
+  GoalKind goal = GoalKind.daily,
+  int monthlyDays = 10,
+  List<int> doneDaysAgo = const [],
 }) => Habit(
   id: id,
   name: 'Habit $id',
@@ -31,7 +34,12 @@ Habit remind(
   direction: direction,
   target: target,
   unit: unit,
-  log: doneToday ? {dayKey(today): target ?? 1} : null,
+  goal: goal,
+  monthlyDays: monthlyDays,
+  log: {
+    for (final n in doneDaysAgo) dayKey(ago(n)): 1,
+    if (doneToday) dayKey(today): target ?? 1,
+  },
 );
 
 const weekdaysOnly = [true, true, true, true, true, false, false];
@@ -170,6 +178,49 @@ void main() {
         remind('a', at: 6 * 60 + 5, days: weekdaysOnly),
       ], now: now).first;
       expect(w.toString(), contains('1 06:05'));
+    });
+
+    test('a monthly goal met this month waits for next month', () {
+      final daily = planReminders([
+        remind(
+          'm',
+          at: 20 * 60,
+          goal: GoalKind.monthly,
+          monthlyDays: 2,
+          doneDaysAgo: [1, 3],
+        ),
+      ], now: now).single;
+      expect(daily.daily, isTrue);
+      expect(daily.first, DateTime(2026, 12, 1, 20));
+
+      final weekly = planReminders([
+        remind(
+          'm',
+          at: 20 * 60,
+          days: weekdaysOnly,
+          goal: GoalKind.monthly,
+          monthlyDays: 2,
+          doneDaysAgo: [1, 3],
+        ),
+      ], now: now);
+      final byDay = {for (final s in weekly) s.weekday: s.first};
+      // Monday 30 Nov is still this month, so Mondays start 7 Dec.
+      expect(byDay[DateTime.monday], DateTime(2026, 12, 7, 20));
+      expect(byDay[DateTime.tuesday], DateTime(2026, 12, 1, 20));
+      expect(byDay[DateTime.friday], DateTime(2026, 12, 4, 20));
+    });
+
+    test('a monthly goal not yet met keeps nudging this month', () {
+      final s = planReminders([
+        remind(
+          'm',
+          at: 20 * 60,
+          goal: GoalKind.monthly,
+          monthlyDays: 3,
+          doneDaysAgo: [1, 3],
+        ),
+      ], now: now).single;
+      expect(s.first, DateTime(2026, 11, 28, 20));
     });
   });
 

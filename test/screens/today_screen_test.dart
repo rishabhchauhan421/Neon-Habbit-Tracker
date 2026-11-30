@@ -77,10 +77,12 @@ void main() {
       expect(find.text('Start a streak today'), findsOneWidget);
       expect(find.text('Quitting · day 2 clean'), findsOneWidget);
       expect(find.text('1 of 3 this week'), findsOneWidget);
-      expect(find.text('2 of 5 this month'), findsOneWidget);
       await scrollTo(tester, find.text('500 steps'));
       expect(find.text('3.5 / 5 km'), findsOneWidget);
       expect(find.text('500 steps'), findsOneWidget);
+      // Monthly goals sit in their own section after the daily habits.
+      await scrollTo(tester, find.text('2 of 5 this month'));
+      expect(find.text('2 of 5 this month'), findsOneWidget);
     });
 
     testWidgets('tick button marks done and grows the streak', (tester) async {
@@ -140,6 +142,132 @@ void main() {
         find.text('1 habit left to keep your streaks lit.'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('monthly goals', () {
+    testWidgets('sit in their own section, outside daily progress', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano', daysAgo: [0]),
+          tickHabit(id: 'b', name: 'Read'),
+          tickHabit(
+            id: 'm',
+            name: 'Call mum',
+            goal: GoalKind.monthly,
+            monthlyDays: 5,
+            daysAgo: [0, 3],
+          ),
+        ],
+      );
+      expect(find.text('1 of 2 done', findRichText: true), findsOneWidget);
+      expect(
+        find.text('1 habit left to keep your streaks lit.'),
+        findsOneWidget,
+      );
+      await scrollTo(tester, find.text('Call mum'));
+      expect(find.text('THIS MONTH · NOVEMBER'), findsOneWidget);
+      expect(find.text('2 of 5 this month'), findsOneWidget);
+      // Daily habits come first, the monthly section after them.
+      expect(
+        tester.getTopLeft(find.text('Read')).dy,
+        lessThan(tester.getTopLeft(find.text('THIS MONTH · NOVEMBER')).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text('THIS MONTH · NOVEMBER')).dy,
+        lessThan(tester.getTopLeft(find.text('Call mum')).dy),
+      );
+    });
+
+    testWidgets('ticking one leaves the day count alone', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano'),
+          tickHabit(
+            id: 'm',
+            name: 'Call mum',
+            goal: GoalKind.monthly,
+            monthlyDays: 5,
+          ),
+        ],
+      );
+      await scrollTo(tester, label('Mark Call mum done'));
+      await tapLabel(tester, 'Mark Call mum done');
+      expect(find.text('1 of 5 this month'), findsOneWidget);
+      expect(habitsOf(tester).state.byId('m')!.isDoneOn(today), isTrue);
+      await scrollTo(tester, find.text('0 of 1 done', findRichText: true));
+      expect(find.text('0 of 1 done', findRichText: true), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('never trigger the all-done celebration', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano'),
+          tickHabit(
+            id: 'm',
+            name: 'Call mum',
+            goal: GoalKind.monthly,
+            monthlyDays: 5,
+          ),
+        ],
+      );
+      await tapLabel(tester, 'Mark Piano done');
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text('1 of 1 done', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('with only monthly goals, the day has nothing to do', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(
+            id: 'm',
+            name: 'Call mum',
+            goal: GoalKind.monthly,
+            monthlyDays: 5,
+            daysAgo: [0],
+          ),
+        ],
+      );
+      expect(find.text('0 of 0 done', findRichText: true), findsOneWidget);
+      expect(
+        find.text('Monthly goals count toward the month, below.'),
+        findsOneWidget,
+      );
+      expect(find.text('No habits yet'), findsNothing);
+      expect(find.text('Call mum'), findsOneWidget);
+    });
+
+    testWidgets('follow the category filter', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano', category: 'Music'),
+          tickHabit(
+            id: 'm',
+            name: 'Call mum',
+            goal: GoalKind.monthly,
+            category: 'Family',
+          ),
+        ],
+      );
+      await tapLabel(tester, 'Music');
+      expect(find.text('Piano'), findsOneWidget);
+      expect(find.text('Call mum'), findsNothing);
+      expect(find.text('THIS MONTH · NOVEMBER'), findsNothing);
+      await scrollTo(tester, label('Family'), horizontal: true);
+      await tapLabel(tester, 'Family');
+      expect(find.text('Piano'), findsNothing);
+      expect(find.text('Call mum'), findsOneWidget);
+      expect(find.text('THIS MONTH · NOVEMBER'), findsOneWidget);
     });
   });
 

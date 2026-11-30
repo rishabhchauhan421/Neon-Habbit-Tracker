@@ -218,6 +218,19 @@ void main() {
       expect(s.doneCount(ago(1)), 1);
     });
 
+    test('monthly goals sit outside the daily tracker', () {
+      final s = HabitsState([
+        tickHabit(id: 'd', daysAgo: [0]),
+        tickHabit(id: 'w', goal: GoalKind.weekly, daysAgo: [0]),
+        tickHabit(id: 'm', goal: GoalKind.monthly, daysAgo: [0, 1]),
+        tickHabit(id: 'old', goal: GoalKind.monthly).copyWith(archived: true),
+      ]);
+      expect(s.daily.map((h) => h.id), ['d', 'w']);
+      expect(s.monthly.map((h) => h.id), ['m']);
+      expect(s.doneCount(today), 2);
+      expect(s.doneCount(ago(1)), 0);
+    });
+
     test('longestActiveStreak picks the longest daily streak', () {
       final s = HabitsState([
         tickHabit(id: 'short', daysAgo: [1]),

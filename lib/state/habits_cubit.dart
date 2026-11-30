@@ -40,8 +40,23 @@ class HabitsState extends Equatable {
     return seen.toList();
   }
 
-  /// Active habits done on [day].
-  int doneCount(DateTime day) => active.where((h) => h.isDoneOn(day)).length;
+  /// Active habits tracked day by day: everything except monthly goals.
+  /// These make up the daily tracker (Today's progress, the week strip and
+  /// the week score).
+  List<Habit> get daily => [
+    for (final h in habits)
+      if (!h.archived && !h.isMonthly) h,
+  ];
+
+  /// Active monthly goals ("N days a month"). They're logged on the day but
+  /// count toward the month, so they stay out of the daily tracker.
+  List<Habit> get monthly => [
+    for (final h in habits)
+      if (!h.archived && h.isMonthly) h,
+  ];
+
+  /// Daily-tracker habits done on [day]. Monthly goals don't count.
+  int doneCount(DateTime day) => daily.where((h) => h.isDoneOn(day)).length;
 
   /// The longest current streak among active daily habits.
   ({Habit? habit, int days}) longestActiveStreak(
