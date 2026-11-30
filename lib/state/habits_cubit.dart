@@ -95,6 +95,17 @@ class HabitsCubit extends Cubit<HabitsState> {
   void toggleTick(String id, DateTime day) =>
       _replace(id, (h) => h.withValue(day, h.isDoneOn(day) ? 0 : 1));
 
+  /// Marks [day] done, or clears it if it already is. Measurable habits are
+  /// filled to their target (or one step when there is no target), so a
+  /// single tap on the timeline works for every habit type. Notes stay.
+  void toggleDone(String id, DateTime day) => _replace(id, (h) {
+    if (h.isDoneOn(day)) return h.withValue(day, 0);
+    if (!h.isMeasurable) return h.withValue(day, 1);
+    final t = h.target;
+    final fill = t == null || t <= 0 ? h.step : t;
+    return h.withValue(day, math.max(fill, h.valueOn(day)));
+  });
+
   /// The "+" button: adds one step, stopping at the target.
   void increment(String id, DateTime day) => _replace(id, (h) {
     final v = h.valueOn(day);
