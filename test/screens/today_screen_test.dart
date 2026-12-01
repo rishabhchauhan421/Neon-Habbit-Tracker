@@ -357,7 +357,42 @@ void main() {
     });
   });
 
-  group('week strip', () {
+  group('day slider', () {
+    Finder slider() => find.descendant(
+      of: find.byKey(const ValueKey('day-slider')),
+      matching: find.byType(Scrollable),
+    );
+
+    ScrollPosition position(WidgetTester tester) =>
+        tester.state<ScrollableState>(slider()).position;
+
+    /// Drags the slider back in time until [day] is built and on screen.
+    Future<void> slideTo(WidgetTester tester, String day) async {
+      for (
+        var i = 0;
+        i < 80 && label(day).hitTestable().evaluate().isEmpty;
+        i++
+      ) {
+        await tester.drag(slider(), const Offset(160, 0));
+        await tester.pumpAndSettle();
+      }
+      expect(label(day).hitTestable(), findsOneWidget);
+    }
+
+    bool onScreen(String day) => label(day).hitTestable().evaluate().isNotEmpty;
+
+    testWidgets('opens on this week with today in view', (tester) async {
+      await pumpApp(tester);
+      for (final d in [
+        'Monday 23 November',
+        'Saturday 28 November',
+        'Sunday 29 November',
+      ]) {
+        expect(onScreen(d), isTrue, reason: d);
+      }
+      expect(onScreen('Sunday 22 November'), isFalse);
+    });
+
     testWidgets('edits a past day', (tester) async {
       await pumpApp(
         tester,
@@ -375,6 +410,92 @@ void main() {
       expect(find.text('SATURDAY'), findsOneWidget);
     });
 
+    testWidgets('slides back to earlier weeks and logs them', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano', daysAgo: [16]),
+          measurableHabit(id: 'r', name: 'Run', values: {}),
+        ],
+      );
+      await slideTo(tester, 'Thursday 12 November');
+      await tapLabel(tester, 'Thursday 12 November');
+      expect(find.text('THURSDAY · EDITING'), findsOneWidget);
+      expect(find.text('12 November'), findsOneWidget);
+      // Piano was done that day, so it sits in the Done group.
+      expect(find.text('DONE · 1'), findsOneWidget);
+      expect(find.text('1 of 2 done', findRichText: true), findsOneWidget);
+
+      await tapText(tester, 'Run');
+      final run = habitsOf(tester).state.byId('r')!;
+      expect(run.valueOn(ago(16)), run.step);
+      expect(run.valueOn(today), 0);
+      expect(find.textContaining('for 12 Nov'), findsOneWidget);
+    });
+
+    testWidgets('a day done in full gets the accent dot', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano', daysAgo: [10]),
+        ],
+      );
+      await slideTo(tester, 'Wednesday 18 November');
+      await tapLabel(tester, 'Wednesday 18 November');
+      expect(find.text('1 of 1 done', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('marks the first of a month with its name', (tester) async {
+      await pumpApp(tester);
+      expect(find.text('NOV'), findsNothing);
+      await slideTo(tester, 'Sunday 1 November');
+      expect(find.text('NOV'), findsOneWidget);
+      // Once picked, the cell goes back to its weekday letter.
+      await tapLabel(tester, 'Sunday 1 November');
+      expect(find.text('NOV'), findsNothing);
+      expect(find.text('SUNDAY · EDITING'), findsOneWidget);
+    });
+
+    testWidgets('Today button jumps back and slides today into view', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      expect(label('Back to today'), findsNothing);
+      await slideTo(tester, 'Monday 2 November');
+      await tapLabel(tester, 'Monday 2 November');
+      expect(onScreen('Saturday 28 November'), isFalse);
+      await tapLabel(tester, 'Back to today');
+      expect(find.text('SATURDAY'), findsOneWidget);
+      expect(find.text('28 November'), findsOneWidget);
+      expect(label('Back to today'), findsNothing);
+      expect(onScreen('Saturday 28 November'), isTrue);
+    });
+
+    testWidgets('reaches back a year, showing the year once it changes', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      position(tester).jumpTo(position(tester).maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(label('Saturday 28 November 2025'), findsNothing);
+      expect(onScreen('Friday 28 November 2025'), isTrue);
+      await tapLabel(tester, 'Friday 28 November 2025');
+      expect(find.text('FRIDAY · EDITING'), findsOneWidget);
+      expect(find.text('28 Nov 2025'), findsOneWidget);
+    });
+
+    testWidgets('reaches back to the oldest habit when older than a year', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        habits: [tickHabit(id: 'a', name: 'Piano', createdAgo: 400)],
+      );
+      position(tester).jumpTo(position(tester).maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(onScreen('Friday 24 October 2025'), isTrue);
+    });
+
     testWidgets('future days cannot be picked', (tester) async {
       await pumpApp(tester);
       await tester.tap(label('Sunday 29 November'));
@@ -386,7 +507,8 @@ void main() {
       final repo = await makeRepo();
       await repo.saveSettings(const AppSettings(weekStartsMonday: false));
       await pumpApp(tester, repository: repo);
-      expect(label('Sunday 22 November'), findsOneWidget);
+      // The week ends on Saturday, today, so no locked days trail it.
+      expect(onScreen('Sunday 22 November'), isTrue);
       expect(label('Sunday 29 November'), findsNothing);
     });
   });

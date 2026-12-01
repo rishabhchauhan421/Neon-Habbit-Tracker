@@ -10,6 +10,7 @@ import '../state/habits_cubit.dart';
 import '../state/settings_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
+import 'day_slider.dart';
 import 'habit_actions.dart';
 import 'quick_log_sheet.dart';
 
@@ -199,17 +200,48 @@ class _TodayScreenState extends State<TodayScreen> {
                       style: AppFonts.label(),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '${day.day} ${monthNames[day.month - 1]}',
-                      style: AppFonts.display(
-                        size: 30,
-                        height: 1,
-                        letterSpacing: -0.6,
+                    // Keeps "26 November" on one line next to the Today button.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        day.year == today.year
+                            ? '${day.day} ${monthNames[day.month - 1]}'
+                            : '${day.day} ${shortMonth(day.month)} ${day.year}',
+                        style: AppFonts.display(
+                          size: 30,
+                          height: 1,
+                          letterSpacing: -0.6,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+              if (!isToday) ...[
+                NeonBox(
+                  height: 44,
+                  radius: 22,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  borderColor: accent,
+                  semanticLabel: 'Back to today',
+                  onTap: () => setState(() => _day = null),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Today',
+                        style: AppFonts.body(
+                          size: 14,
+                          weight: FontWeight.w600,
+                          color: accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               NeonBox(
                 height: 44,
                 radius: 22,
@@ -239,13 +271,13 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          _WeekStrip(
+          const SizedBox(height: 6),
+          DaySlider(
             selected: day,
             onSelect: (d) =>
                 setState(() => _day = sameDay(d, today) ? null : d),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 6),
           NeonBox(
             radius: 24,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -353,95 +385,6 @@ class _TodayScreenState extends State<TodayScreen> {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _WeekStrip extends StatelessWidget {
-  const _WeekStrip({required this.selected, required this.onSelect});
-
-  final DateTime selected;
-  final ValueChanged<DateTime> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final habitsState = context.watch<HabitsCubit>().state;
-    final settings = context.watch<SettingsCubit>().state;
-    final today = context.read<AppClock>().today;
-    final accent = Theme.of(context).colorScheme.primary;
-    final start = settings.weekStart(today);
-    final total = habitsState.daily.length;
-    return Row(
-      children: [
-        for (var i = 0; i < 7; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(
-            child: Builder(
-              builder: (context) {
-                final d = addDays(start, i);
-                final future = d.isAfter(today);
-                final on = sameDay(d, selected);
-                final isToday = sameDay(d, today);
-                final done = habitsState.doneCount(d);
-                final dot = future || done == 0
-                    ? Colors.transparent
-                    : done == total
-                    ? (on ? Neon.bg : accent)
-                    : (on ? Neon.bg : Neon.muted);
-                return NeonBox(
-                  height: 62,
-                  radius: 16,
-                  color: on ? accent : Neon.surface,
-                  borderColor: on || isToday ? accent : Neon.line,
-                  glow: on ? neonGlow(accent, alpha: 0.45) : null,
-                  onTap: future ? null : () => onSelect(d),
-                  selected: on,
-                  semanticLabel:
-                      '${weekdayNames[d.weekday - 1]} ${d.day} ${monthNames[d.month - 1]}',
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        weekdayNames[d.weekday - 1][0],
-                        style: AppFonts.body(
-                          size: 11,
-                          weight: FontWeight.w600,
-                          color: on
-                              ? Neon.bg
-                              : future
-                              ? Neon.muted
-                              : Neon.text,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${d.day}',
-                        style: AppFonts.display(
-                          size: 17,
-                          color: on
-                              ? Neon.bg
-                              : future
-                              ? Neon.muted
-                              : Neon.text,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Container(
-                        width: 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: dot,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ],
     );
   }
 }
