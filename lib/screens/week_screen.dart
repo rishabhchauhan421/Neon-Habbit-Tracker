@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,9 @@ import '../state/habits_cubit.dart';
 import '../state/settings_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
+import 'habit_actions.dart' show openLog, showHabitOptions;
+import 'quick_log_sheet.dart';
+import 'today_screen.dart' show describeLog;
 
 class WeekScreen extends StatefulWidget {
   const WeekScreen({super.key, required this.onOpenInsights});
@@ -27,6 +31,79 @@ class _WeekScreenState extends State<WeekScreen> {
     -1 => 'LAST WEEK',
     _ => '${-_offset} WEEKS AGO',
   };
+
+  /// Tapping a day square logs that day: ticks a tick habit, fills a count
+  /// habit to its target, or clears a day that's already done.
+  void _toggle(Habit h, DateTime day) =>
+      _record(h, day, () => context.read<HabitsCubit>().toggleDone(h.id, day));
+
+  /// Long-press on a count habit's day: the quick-log sheet for that day.
+  Future<void> _hold(Habit h, DateTime day) async {
+    final today = context.read<AppClock>().today;
+    final result = await showQuickLog(
+      context,
+      h,
+      day,
+      isToday: sameDay(day, today),
+    );
+    if (!mounted) return;
+    switch (result) {
+      case QuickLogSave(:final value, :final note):
+        _record(
+          h,
+          day,
+          () => context.read<HabitsCubit>().setValue(
+            h.id,
+            day,
+            value,
+            note: note,
+          ),
+        );
+      case QuickLogOpenFull():
+        await openLog(context, h, day);
+      case QuickLogMore():
+        await showHabitOptions(
+          context,
+          h,
+          day: day,
+          onInsights: () => widget.onOpenInsights(h.id),
+        );
+      case null:
+        break;
+    }
+  }
+
+  /// Runs [change], buzzes, and offers Undo for that day's value and note.
+  void _record(Habit before, DateTime day, VoidCallback change) {
+    final cubit = context.read<HabitsCubit>();
+    final today = context.read<AppClock>().today;
+    final wasDone = before.isDoneOn(day);
+    final prevValue = before.valueOn(day);
+    final prevNote = before.notes[dayKey(day)] ?? '';
+    change();
+    final after = cubit.state.byId(before.id);
+    if (after == null || after == before) return;
+    if (after.isDoneOn(day) && !wasDone) {
+      HapticFeedback.mediumImpact();
+    } else {
+      HapticFeedback.selectionClick();
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(describeLog(after, day, isToday: sameDay(day, today))),
+          duration: const Duration(seconds: 4),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              cubit.setValue(before.id, day, prevValue, note: prevNote);
+              HapticFeedback.selectionClick();
+            },
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -152,42 +229,48 @@ class _WeekScreenState extends State<WeekScreen> {
                 } else {
                   count = '$done of 7 days';
                 }
+                // The name row opens insights; each day square logs that day.
                 return NeonBox(
                   radius: 18,
                   padding: const EdgeInsets.all(14),
                   onTap: () => widget.onOpenInsights(h.id),
-                  semanticLabel: '${h.name}, $count',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: h.color,
-                              shape: BoxShape.circle,
-                              boxShadow: neonGlow(h.color, blur: 8),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              h.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppFonts.body(
-                                size: 15,
-                                weight: FontWeight.w600,
+                      Semantics(
+                        button: true,
+                        label: '${h.name}, $count',
+                        excludeSemantics: true,
+                        onTap: () => widget.onOpenInsights(h.id),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: h.color,
+                                shape: BoxShape.circle,
+                                boxShadow: neonGlow(h.color, blur: 8),
                               ),
                             ),
-                          ),
-                          Text(
-                            count,
-                            style: AppFonts.body(size: 12, color: Neon.muted),
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                h.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppFonts.body(
+                                  size: 15,
+                                  weight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              count,
+                              style: AppFonts.body(size: 12, color: Neon.muted),
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -239,18 +322,49 @@ class _WeekScreenState extends State<WeekScreen> {
         : future
         ? Neon.line3
         : (p == 0 ? Neon.line2 : Colors.transparent);
-    return AspectRatio(
-      aspectRatio: 1,
-      child: Container(
-        decoration: BoxDecoration(
+    final done = !future && h.isDoneOn(d);
+    final dayName =
+        '${weekdayNames[d.weekday - 1]} ${d.day} ${monthNames[d.month - 1]}';
+    final String state;
+    if (future) {
+      state = 'upcoming';
+    } else if (h.isMeasurable) {
+      state = '${fmtNum(h.valueOn(d))} ${h.unit}';
+    } else {
+      state = done ? 'done' : 'not done';
+    }
+    return Semantics(
+      container: true,
+      button: !future,
+      label: '${h.name}, $dayName, $state',
+      hint: future ? null : (done ? 'Tap to clear' : 'Tap to log'),
+      excludeSemantics: true,
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: Material(
           color: bg,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: border, width: isToday ? 1.5 : 1),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          weekdayNames[d.weekday - 1][0],
-          style: AppFonts.body(size: 11, weight: FontWeight.w600, color: fg),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: border, width: isToday ? 1.5 : 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            // A future day swallows the tap so it never opens insights.
+            onTap: future ? () {} : () => _toggle(h, d),
+            splashFactory: future ? NoSplash.splashFactory : null,
+            highlightColor: future ? Colors.transparent : null,
+            onLongPress: future || !h.isMeasurable ? null : () => _hold(h, d),
+            child: Center(
+              child: Text(
+                weekdayNames[d.weekday - 1][0],
+                style: AppFonts.body(
+                  size: 11,
+                  weight: FontWeight.w600,
+                  color: fg,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
