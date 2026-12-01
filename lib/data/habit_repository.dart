@@ -21,6 +21,8 @@ class HabitRepository {
   static const kBackupLast = 'backup.lastAt';
   static const kBackupAccount = 'backup.account';
   static const kExactAlarmOffered = 'reminders.exactAlarmOffered';
+  static const kUpdateSnoozedId = 'update.snoozedId';
+  static const kUpdateSnoozedAt = 'update.snoozedAt';
 
   final SharedPreferences _prefs;
 
@@ -88,4 +90,16 @@ class HabitRepository {
 
   Future<void> saveExactAlarmOffered() =>
       _prefs.setBool(kExactAlarmOffered, true);
+
+  /// The release the user last said "Later" to, and when.
+  ({String id, DateTime at})? loadUpdateSnooze() {
+    final id = _prefs.getString(kUpdateSnoozedId);
+    final at = DateTime.tryParse(_prefs.getString(kUpdateSnoozedAt) ?? '');
+    return id == null || at == null ? null : (id: id, at: at.toLocal());
+  }
+
+  Future<void> saveUpdateSnooze(String id, DateTime at) async {
+    await _prefs.setString(kUpdateSnoozedId, id);
+    await _prefs.setString(kUpdateSnoozedAt, at.toUtc().toIso8601String());
+  }
 }

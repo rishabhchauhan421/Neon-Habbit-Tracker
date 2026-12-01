@@ -10,12 +10,15 @@ import 'reminders/reminder_scheduler.dart';
 import 'screens/backup_scheduler.dart';
 import 'screens/home_shell.dart';
 import 'screens/reminder_watcher.dart';
+import 'screens/update_watcher.dart';
 import 'state/app_clock.dart';
 import 'state/backup_cubit.dart';
 import 'state/habits_cubit.dart';
 import 'state/reminders_cubit.dart';
 import 'state/settings_cubit.dart';
+import 'state/update_cubit.dart';
 import 'theme.dart';
+import 'updates/app_updater.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +33,7 @@ class NeonHabitApp extends StatelessWidget {
     this.clock,
     this.backupService,
     this.reminderScheduler,
+    this.appUpdater,
     this.showSampleHabits = kDebugMode,
   });
 
@@ -41,6 +45,10 @@ class NeonHabitApp extends StatelessWidget {
   /// Schedules habit reminders on the device. Defaults to local
   /// notifications on Android and iPhone.
   final ReminderScheduler? reminderScheduler;
+
+  /// Finds newer releases. Defaults to Google Play in-app updates on
+  /// Android and the App Store on iPhone; never looks in debug builds.
+  final AppUpdater? appUpdater;
 
   /// Defaults to the real clock; tests pass a fixed one.
   final AppClock? clock;
@@ -78,6 +86,14 @@ class NeonHabitApp extends StatelessWidget {
             clock: context.read<AppClock>(),
           )..start(),
         ),
+        BlocProvider(
+          lazy: false,
+          create: (context) => UpdateCubit(
+            updater: appUpdater ?? platformAppUpdater(),
+            repository: repository,
+            clock: context.read<AppClock>(),
+          )..start(),
+        ),
       ],
       child: BlocSelector<SettingsCubit, AppSettings, Color>(
         selector: (s) => s.accent,
@@ -87,9 +103,11 @@ class NeonHabitApp extends StatelessWidget {
           theme: buildTheme(accent),
           darkTheme: buildTheme(accent),
           themeMode: ThemeMode.dark,
-          home: ReminderWatcher(
-            child: BackupScheduler(
-              child: HomeShell(showSampleHabits: showSampleHabits),
+          home: UpdateWatcher(
+            child: ReminderWatcher(
+              child: BackupScheduler(
+                child: HomeShell(showSampleHabits: showSampleHabits),
+              ),
             ),
           ),
         ),
