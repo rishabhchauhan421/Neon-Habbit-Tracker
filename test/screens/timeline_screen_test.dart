@@ -57,6 +57,49 @@ void main() {
     expect(find.text('1 done'), findsNothing);
   });
 
+  group('monthly goal met', () {
+    Habit bills() => tickHabit(
+      id: 'm',
+      name: 'Pay bills',
+      goal: GoalKind.monthly,
+      monthlyDays: 1,
+      daysAgo: [3],
+    );
+
+    testWidgets('every day of the month shows done for the month', (
+      tester,
+    ) async {
+      await pumpApp(tester, habits: [bills()]);
+      await openTimelineFor(tester, 'Pay bills');
+      expect(dayCell(ago(3), 'done'), findsOneWidget);
+      for (final d in [DateTime(2026, 11, 1), today, DateTime(2026, 11, 30)]) {
+        expect(dayCell(d, 'done for November'), findsOneWidget, reason: '$d');
+      }
+    });
+
+    testWidgets('a tap on a covered day logs nothing', (tester) async {
+      await pumpApp(tester, habits: [bills()]);
+      await openTimelineFor(tester, 'Pay bills');
+      await tapDay(tester, ago(1), 'done for November');
+      expect(habitsOf(tester).state.byId('m')!.log.keys, [dayKey(ago(3))]);
+      expect(
+        find.text('Pay bills is done for November. Logged 25 Nov.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Mark done on the day menu still logs it', (tester) async {
+      await pumpApp(tester, habits: [bills()]);
+      await openTimelineFor(tester, 'Pay bills');
+      final f = dayCell(ago(1), 'done for November');
+      await tester.longPress(f);
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Mark done');
+      expect(habitsOf(tester).state.byId('m')!.isDoneOn(ago(1)), isTrue);
+      expect(dayCell(ago(1), 'done'), findsOneWidget);
+    });
+  });
+
   testWidgets('future days cannot be marked', (tester) async {
     await pumpApp(tester, habits: [tickHabit(name: 'Piano')]);
     await openTimelineFor(tester, 'Piano');

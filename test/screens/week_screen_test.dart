@@ -100,6 +100,89 @@ void main() {
     }
   });
 
+  group('monthly goal met', () {
+    testWidgets('fills every day of the month, upcoming ones too', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(
+            id: 'm',
+            name: 'Pay bills',
+            goal: GoalKind.monthly,
+            monthlyDays: 1,
+            daysAgo: [3],
+          ),
+        ],
+      );
+      await openTab(tester, 'Week');
+      expect(label('Pay bills, Wednesday 25 November, done'), findsOneWidget);
+      for (final d in [
+        'Monday 23 November',
+        'Saturday 28 November',
+        'Sunday 29 November',
+      ]) {
+        expect(
+          label('Pay bills, $d, done for November'),
+          findsOneWidget,
+          reason: d,
+        );
+      }
+      expect(find.text('Month done'), findsOneWidget);
+    });
+
+    testWidgets('tapping a covered day logs nothing', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(
+            id: 'm',
+            name: 'Pay bills',
+            goal: GoalKind.monthly,
+            monthlyDays: 1,
+            daysAgo: [3],
+          ),
+        ],
+      );
+      await openTab(tester, 'Week');
+      await tapLabel(
+        tester,
+        'Pay bills, Monday 23 November, done for November',
+      );
+      expect(habitsOf(tester).state.byId('m')!.log.keys, [dayKey(ago(3))]);
+      expect(
+        find.text('Pay bills is done for November. Logged 25 Nov.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('meeting the goal on a square covers the rest', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(
+            id: 'm',
+            name: 'Pay bills',
+            goal: GoalKind.monthly,
+            monthlyDays: 1,
+          ),
+        ],
+      );
+      await openTab(tester, 'Week');
+      expect(find.text('Month done'), findsOneWidget);
+      await tapLabel(tester, 'Pay bills, Tuesday 24 November, not done');
+      expect(
+        find.text('Pay bills is done for November. Logged 24 Nov.'),
+        findsOneWidget,
+      );
+      expect(
+        label('Pay bills, Friday 27 November, done for November'),
+        findsOneWidget,
+      );
+    });
+  });
+
   group('tapping a day square', () {
     testWidgets('logs that day instead of opening insights', (tester) async {
       await pumpApp(
