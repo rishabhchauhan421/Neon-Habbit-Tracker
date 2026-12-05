@@ -12,7 +12,7 @@ import '../theme.dart';
 import '../widgets/neon.dart';
 import 'habit_actions.dart' show openLog, showHabitOptions;
 import 'quick_log_sheet.dart';
-import 'today_screen.dart' show describeLog;
+import 'today_screen.dart' show describeLog, describeMonthDone, showMonthDone;
 
 class WeekScreen extends StatefulWidget {
   const WeekScreen({super.key, required this.onOpenInsights});
@@ -34,8 +34,11 @@ class _WeekScreenState extends State<WeekScreen> {
 
   /// Tapping a day square logs that day: ticks a tick habit, fills a count
   /// habit to its target, or clears a day that's already done.
-  void _toggle(Habit h, DateTime day) =>
-      _record(h, day, () => context.read<HabitsCubit>().toggleDone(h.id, day));
+  void _toggle(Habit h, DateTime day) {
+    // A met monthly goal covers its whole month: say so, don't log again.
+    if (h.isCoveredByMonthOn(day)) return showMonthDone(context, h, day);
+    _record(h, day, () => context.read<HabitsCubit>().toggleDone(h.id, day));
+  }
 
   /// Long-press on a count habit's day: the quick-log sheet for that day.
   Future<void> _hold(Habit h, DateTime day) async {
@@ -92,7 +95,11 @@ class _WeekScreenState extends State<WeekScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(describeLog(after, day, isToday: sameDay(day, today))),
+          content: Text(
+            after.isMonthDoneOn(day) && !before.isMonthDoneOn(day)
+                ? describeMonthDone(after, day)
+                : describeLog(after, day, isToday: sameDay(day, today)),
+          ),
           duration: const Duration(seconds: 4),
           action: SnackBarAction(
             label: 'Undo',
@@ -297,6 +304,8 @@ class _WeekScreenState extends State<WeekScreen> {
               _legend(accent.withValues(alpha: 0.28), 'Partial'),
               _legend(Neon.surface2, 'Missed', border: Neon.line2),
               _legend(Colors.transparent, 'Upcoming', border: Neon.line3),
+              if (habits.any((h) => h.isMonthly))
+                _legend(accent.withValues(alpha: _coveredAlpha), 'Month done'),
             ],
           ),
         ],
@@ -304,21 +313,31 @@ class _WeekScreenState extends State<WeekScreen> {
     );
   }
 
+  /// How strongly a day covered by a met monthly goal is filled.
+  static const _coveredAlpha = 0.55;
+
   Widget _cell(Habit h, DateTime d, DateTime today) {
     final future = d.isAfter(today);
     final isToday = sameDay(d, today);
     final p = future ? 0.0 : h.progressOn(d);
     final c = h.color;
-    final bg = future
+    // A monthly goal that's met fills every day of its month, upcoming ones
+    // too, a shade lighter than the days it was actually logged.
+    final covered = h.isCoveredByMonthOn(d);
+    final bg = covered
+        ? c.withValues(alpha: _coveredAlpha)
+        : future
         ? Colors.transparent
         : p >= 1
         ? c
         : p > 0
         ? c.withValues(alpha: 0.28)
         : Neon.surface2;
-    final fg = p >= 1 ? Neon.bg : (p > 0 ? Neon.text : Neon.muted);
+    final fg = p >= 1 || covered ? Neon.bg : (p > 0 ? Neon.text : Neon.muted);
     final border = isToday
         ? Neon.text
+        : covered
+        ? Colors.transparent
         : future
         ? Neon.line3
         : (p == 0 ? Neon.line2 : Colors.transparent);
@@ -326,7 +345,9 @@ class _WeekScreenState extends State<WeekScreen> {
     final dayName =
         '${weekdayNames[d.weekday - 1]} ${d.day} ${monthNames[d.month - 1]}';
     final String state;
-    if (future) {
+    if (covered) {
+      state = 'done for ${monthNames[d.month - 1]}';
+    } else if (future) {
       state = 'upcoming';
     } else if (h.isMeasurable) {
       state = '${fmtNum(h.valueOn(d))} ${h.unit}';
@@ -337,7 +358,7 @@ class _WeekScreenState extends State<WeekScreen> {
       container: true,
       button: !future,
       label: '${h.name}, $dayName, $state',
-      hint: future ? null : (done ? 'Tap to clear' : 'Tap to log'),
+      hint: future || covered ? null : (done ? 'Tap to clear' : 'Tap to log'),
       excludeSemantics: true,
       child: AspectRatio(
         aspectRatio: 1,

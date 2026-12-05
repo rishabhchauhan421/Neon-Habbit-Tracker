@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neon_habit_tracker/data/sample_habits.dart';
 import 'package:neon_habit_tracker/domain/app_settings.dart';
+import 'package:neon_habit_tracker/logic/dates.dart';
 import 'package:neon_habit_tracker/models/habit.dart';
 
 import '../helpers.dart';
@@ -248,6 +249,107 @@ void main() {
       );
       expect(find.text('No habits yet'), findsNothing);
       expect(find.text('Call mum'), findsOneWidget);
+    });
+
+    testWidgets('a met goal shows done on every day of its month', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano'),
+          tickHabit(
+            id: 'm',
+            name: 'Pay bills',
+            goal: GoalKind.monthly,
+            monthlyDays: 1,
+            daysAgo: [3],
+          ),
+        ],
+      );
+      // Logged on 25 November; today is the 28th.
+      await scrollTo(tester, find.text('Pay bills'));
+      expect(find.text('Done for November · logged 25 Nov'), findsOneWidget);
+      expect(label('Pay bills is done for November'), findsOneWidget);
+      // Still outside the daily progress.
+      await scrollTo(tester, find.text('0 of 1 done', findRichText: true));
+      expect(find.text('0 of 1 done', findRichText: true), findsOneWidget);
+
+      await tapLabel(tester, 'Monday 23 November');
+      await scrollTo(tester, find.text('Pay bills'));
+      expect(find.text('Done for November · logged 25 Nov'), findsOneWidget);
+    });
+
+    testWidgets('tapping a covered day logs nothing and links the log day', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(
+            id: 'm',
+            name: 'Pay bills',
+            goal: GoalKind.monthly,
+            monthlyDays: 1,
+            daysAgo: [3],
+          ),
+        ],
+      );
+      await tapLabel(tester, 'Pay bills is done for November');
+      final h = habitsOf(tester).state.byId('m')!;
+      expect(h.log.keys, [dayKey(ago(3))]);
+      expect(
+        find.text('Pay bills is done for November. Logged 25 Nov.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Show 25 Nov'));
+      await tester.pumpAndSettle();
+      expect(find.text('WEDNESDAY · EDITING'), findsOneWidget);
+      // On the logged day the tick clears it, and the month opens up again.
+      await tapLabel(tester, 'Mark Pay bills not done');
+      expect(habitsOf(tester).state.byId('m')!.log, isEmpty);
+      expect(find.text('0 of 1 this month'), findsOneWidget);
+    });
+
+    testWidgets('meeting the goal says the month is done', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(
+            id: 'm',
+            name: 'Call mum',
+            goal: GoalKind.monthly,
+            monthlyDays: 2,
+            daysAgo: [5],
+          ),
+        ],
+      );
+      expect(find.text('1 of 2 this month'), findsOneWidget);
+      await tapLabel(tester, 'Mark Call mum done');
+      expect(
+        find.text('Call mum is done for November. 2 of 2 days logged.'),
+        findsOneWidget,
+      );
+      expect(find.text('Done for November · 2 of 2 days'), findsOneWidget);
+    });
+
+    testWidgets('a met month does not spill into the next', (tester) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(
+            id: 'm',
+            name: 'Pay bills',
+            goal: GoalKind.monthly,
+            monthlyDays: 1,
+            daysAgo: [40],
+            createdAgo: 60,
+          ),
+        ],
+      );
+      // Logged in October; November is still open.
+      expect(find.text('0 of 1 this month'), findsOneWidget);
+      expect(label('Mark Pay bills done'), findsOneWidget);
     });
 
     testWidgets('follow the category filter', (tester) async {

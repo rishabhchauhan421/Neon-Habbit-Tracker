@@ -12,6 +12,7 @@ import '../state/settings_cubit.dart';
 import '../theme.dart';
 import '../widgets/neon.dart';
 import 'log_screen.dart';
+import 'today_screen.dart' show showMonthDone;
 
 /// A habit's whole history: every month since it started, newest first,
 /// with its streak milestones and notes. Tap a day to mark it done or undo
@@ -38,7 +39,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
     context.read<AppClock>().today,
   );
 
-  void _toggle(Habit h, DateTime day) {
+  /// [logCovered]: log a day a met monthly goal already covers. A plain tap
+  /// on one only says the month is done; "Mark done" on the long-press
+  /// sheet still logs it.
+  void _toggle(Habit h, DateTime day, {bool logCovered = false}) {
+    if (!logCovered && h.isCoveredByMonthOn(day)) {
+      return showMonthDone(context, h, day);
+    }
     final before = _streakEvents(h);
     _cubit.toggleDone(h.id, day);
     final after = _cubit.state.byId(h.id);
@@ -122,7 +129,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     if (!mounted || choice == null) return;
     switch (choice) {
       case 'toggle':
-        _toggle(h, day);
+        _toggle(h, day, logCovered: true);
       case 'log':
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -455,23 +462,30 @@ class _DayCell extends StatelessWidget {
     final future = day.isAfter(today);
     final isToday = sameDay(day, today);
     final done = !future && habit.isDoneOn(day);
+    // A met monthly goal fills every day of its month, a shade lighter
+    // than the days it was logged.
+    final covered = habit.isCoveredByMonthOn(day);
     final partial = !future && !done && habit.progressOn(day) > 0;
     final hasNote = habit.notes.containsKey(dayKey(day));
     final bg = done
         ? c
+        : covered
+        ? c.withValues(alpha: 0.55)
         : partial
         ? c.withValues(alpha: 0.3)
         : future
         ? Colors.transparent
         : Neon.surface2;
-    final fg = done
+    final fg = done || covered
         ? Neon.bg
         : future
         ? Neon.line3
         : Neon.text;
     final label =
         '${day.day} ${monthNames[day.month - 1]} ${day.year}, '
-        '${future
+        '${covered
+            ? 'done for ${monthNames[day.month - 1]}'
+            : future
             ? 'upcoming'
             : done
             ? 'done'
@@ -501,7 +515,9 @@ class _DayCell extends StatelessWidget {
                 side: isToday
                     ? BorderSide(color: done ? Neon.text : c, width: 2)
                     : BorderSide(
-                        color: future ? Neon.line : Colors.transparent,
+                        color: future && !covered
+                            ? Neon.line
+                            : Colors.transparent,
                       ),
               ),
               clipBehavior: Clip.antiAlias,
