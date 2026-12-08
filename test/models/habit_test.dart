@@ -8,6 +8,65 @@ import 'package:neon_habit_tracker/theme.dart';
 import '../helpers.dart';
 
 void main() {
+  group('monthly goal covers its whole month', () {
+    test('once the goal is met, every day of the month is covered', () {
+      // Logged once on 3 November, goal one day a month.
+      final h = tickOn(
+        [DateTime(2026, 11, 3)],
+        goal: GoalKind.monthly,
+        goalDays: 1,
+      );
+      expect(h.doneDaysInMonth(today), [DateTime(2026, 11, 3)]);
+      for (final d in [DateTime(2026, 11, 1), today, DateTime(2026, 11, 30)]) {
+        expect(h.isMonthDoneOn(d), isTrue, reason: '$d');
+      }
+      expect(h.isCoveredByMonthOn(today), isTrue);
+      expect(
+        h.isCoveredByMonthOn(DateTime(2026, 11, 3)),
+        isFalse,
+        reason: 'logged that day itself',
+      );
+      expect(h.isMonthDoneOn(DateTime(2026, 10, 31)), isFalse);
+      expect(h.isMonthDoneOn(DateTime(2026, 12, 1)), isFalse);
+    });
+
+    test('not before the goal is met', () {
+      final h = tickOn(
+        [DateTime(2026, 11, 3), DateTime(2026, 11, 9)],
+        goal: GoalKind.monthly,
+        goalDays: 3,
+      );
+      expect(h.isMonthDoneOn(today), isFalse);
+      expect(h.isCoveredByMonthOn(today), isFalse);
+      final met = h.withValue(DateTime(2026, 11, 20), 1);
+      expect(met.isMonthDoneOn(today), isTrue);
+      expect(met.doneDaysInMonth(today), hasLength(3));
+    });
+
+    test('daily and weekly habits are never covered', () {
+      for (final goal in [GoalKind.daily, GoalKind.weekly]) {
+        final h = tickOn([DateTime(2026, 11, 3)], goal: goal, goalDays: 1);
+        expect(h.isMonthDoneOn(today), isFalse, reason: '$goal');
+        expect(h.isCoveredByMonthOn(today), isFalse, reason: '$goal');
+      }
+    });
+
+    test('a count habit counts days that hit the target', () {
+      final h = Habit(
+        id: 'm',
+        name: 'Swim',
+        createdAt: ago(30),
+        type: HabitType.measurable,
+        target: 2,
+        goal: GoalKind.monthly,
+        monthlyDays: 1,
+        log: {dayKey(ago(2)): 1},
+      );
+      expect(h.isMonthDoneOn(today), isFalse, reason: 'short of target');
+      expect(h.withValue(ago(2), 2).isMonthDoneOn(today), isTrue);
+    });
+  });
+
   group('isDoneOn / progressOn', () {
     test('tick', () {
       final h = tickHabit(daysAgo: [0]);

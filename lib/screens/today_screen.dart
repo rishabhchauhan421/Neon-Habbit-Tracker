@@ -49,6 +49,21 @@ class _TodayScreenState extends State<TodayScreen> {
 
   /// The row tap: ticks a tick habit, adds one step to a count habit.
   void _act(Habit h, DateTime day) {
+    // A met monthly goal already covers every day of its month. Tapping a
+    // day it wasn't logged on says so instead of logging a second day.
+    if (h.isCoveredByMonthOn(day)) {
+      final last = h.doneDaysInMonth(day).last;
+      return showMonthDone(
+        context,
+        h,
+        day,
+        onShowDay: () => setState(
+          () => _day = sameDay(last, context.read<AppClock>().today)
+              ? null
+              : last,
+        ),
+      );
+    }
     final cubit = context.read<HabitsCubit>();
     _record(h, day, () {
       if (h.isMeasurable) {
@@ -121,6 +136,8 @@ class _TodayScreenState extends State<TodayScreen> {
         sameDay(day, today);
     final message = allDone
         ? 'All done. Every streak is safe tonight.'
+        : after.isMonthDoneOn(day) && !before.isMonthDoneOn(day)
+        ? describeMonthDone(after, day)
         : describeLog(after, day, isToday: sameDay(day, today));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -408,12 +425,15 @@ class _HabitTile extends StatelessWidget {
     final today = context.read<AppClock>().today;
     final h = habit;
     final c = h.color;
-    final done = h.isDoneOn(day);
+    final monthDone = h.isMonthDoneOn(day);
+    final done = h.isDoneOn(day) || monthDone;
     final v = h.valueOn(day);
     final stats = settings.stats(h, today);
     final streak = stats.currentStreak;
     final String meta;
-    if (h.isMeasurable) {
+    if (monthDone) {
+      meta = monthDoneMeta(h, day);
+    } else if (h.isMeasurable) {
       meta = h.target == null
           ? '${fmtNum(v)} ${h.unit}'
           : '${fmtNum(v)} / ${fmtNum(h.target!)} ${h.unit}';
@@ -438,7 +458,9 @@ class _HabitTile extends StatelessWidget {
         ? c
         : (h.isMeasurable ? c.withValues(alpha: 0.5) : Neon.line3);
     final btnFg = done ? Neon.bg : (h.isMeasurable ? c : Neon.muted);
-    final actLabel = h.isMeasurable
+    final actLabel = monthDone && !h.isDoneOn(day)
+        ? '${h.name} is done for ${monthNames[day.month - 1]}'
+        : h.isMeasurable
         ? 'Add ${fmtNum(h.step)} ${h.unit} to ${h.name}'
         : 'Mark ${h.name}${done ? ' not done' : ' done'}';
 
@@ -548,6 +570,52 @@ class _DoneHeader extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// "Done for December · logged 3 Dec" under a monthly goal whose month is
+/// met, on every day of that month.
+String monthDoneMeta(Habit h, DateTime day) {
+  final days = h.doneDaysInMonth(day);
+  final month = monthNames[day.month - 1];
+  return days.length == 1
+      ? 'Done for $month · logged ${shortDate(days.first)}'
+      : 'Done for $month · ${days.length} of ${h.monthlyDays} days';
+}
+
+/// The snack bar text when a monthly goal's month is met.
+String describeMonthDone(Habit h, DateTime day) {
+  final days = h.doneDaysInMonth(day);
+  final month = monthNames[day.month - 1];
+  final logged = days.length == 1
+      ? 'Logged ${shortDate(days.first)}'
+      : '${days.length} of ${h.monthlyDays} days logged';
+  return '${h.name} is done for $month. $logged.';
+}
+
+/// Tells the user a monthly goal already covers [day]. [onShowDay], when
+/// given, adds a button that jumps to the last logged day, where the log
+/// can be undone.
+void showMonthDone(
+  BuildContext context,
+  Habit h,
+  DateTime day, {
+  VoidCallback? onShowDay,
+}) {
+  HapticFeedback.selectionClick();
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(describeMonthDone(h, day)),
+        duration: const Duration(seconds: 4),
+        action: onShowDay == null
+            ? null
+            : SnackBarAction(
+                label: 'Show ${shortDate(h.doneDaysInMonth(day).last)}',
+                onPressed: onShowDay,
+              ),
+      ),
+    );
 }
 
 /// The Undo bar's text for a log on [day].

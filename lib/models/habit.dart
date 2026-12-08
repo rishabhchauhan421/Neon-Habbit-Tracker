@@ -295,6 +295,24 @@ class Habit extends Equatable {
     return t == null || t <= 0 ? v > 0 : v >= t;
   }
 
+  /// Days in [d]'s month that were logged as done, in order.
+  List<DateTime> doneDaysInMonth(DateTime d) {
+    final first = startOfMonth(d);
+    return [
+      for (var i = 0; i < daysInMonth(first); i++)
+        if (isDoneOn(addDays(first, i))) addDays(first, i),
+    ];
+  }
+
+  /// A monthly goal whose month (the one holding [d]) has hit its goal. A
+  /// monthly habit happens N days a month, so once those are logged the
+  /// whole month counts as done, not only the days it was logged.
+  bool isMonthDoneOn(DateTime d) =>
+      isMonthly && doneDaysInMonth(d).length >= monthlyDays;
+
+  /// Covered by the month's goal without being logged on [d] itself.
+  bool isCoveredByMonthOn(DateTime d) => !isDoneOn(d) && isMonthDoneOn(d);
+
   /// 0..1 progress for a day.
   double progressOn(DateTime d) {
     final v = valueOn(d);
