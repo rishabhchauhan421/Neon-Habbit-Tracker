@@ -145,6 +145,8 @@ class _TodayScreenState extends State<TodayScreen> {
         SnackBar(
           content: Text(message),
           duration: const Duration(seconds: 4),
+          // A bar with an action stays up forever unless told otherwise.
+          persist: keepActionBar(context),
           action: SnackBarAction(
             label: 'Undo',
             onPressed: () {
@@ -608,6 +610,7 @@ void showMonthDone(
       SnackBar(
         content: Text(describeMonthDone(h, day)),
         duration: const Duration(seconds: 4),
+        persist: keepActionBar(context),
         action: onShowDay == null
             ? null
             : SnackBarAction(
@@ -617,6 +620,14 @@ void showMonthDone(
       ),
     );
 }
+
+/// Whether a snack bar with an action should stay up past its duration.
+///
+/// Flutter keeps every bar that has an action on screen until it is tapped
+/// or swiped away, so the log bars would never leave. They should time out,
+/// except for screen reader users, who need time to reach the button.
+bool keepActionBar(BuildContext context) =>
+    MediaQuery.accessibleNavigationOf(context);
 
 /// The Undo bar's text for a log on [day].
 String describeLog(Habit h, DateTime day, {required bool isToday}) {
