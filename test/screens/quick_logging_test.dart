@@ -52,7 +52,7 @@ void main() {
         tester,
         habits: [tickHabit(id: 'a', name: 'Piano')],
       );
-      await tapText(tester, 'Piano');
+      await tapCheck(tester, 'Piano');
       expect(find.text('Piano marked done'), findsNothing);
       // One habit: finishing it celebrates, and the bar still offers Undo.
       expect(find.byType(SnackBarAction), findsOneWidget);
@@ -94,7 +94,7 @@ void main() {
           tickHabit(id: 'b', name: 'Gym'),
         ],
       );
-      await tapText(tester, 'Steps');
+      await tapCheck(tester, 'Steps');
       expect(find.text('Steps: 1500 / 8000 steps'), findsOneWidget);
       await tapUndo(tester);
       expect(habitsOf(tester).state.byId('s')!.valueOn(today), 1000);
@@ -108,7 +108,7 @@ void main() {
           tickHabit(id: 'b', name: 'Gym'),
         ],
       );
-      await tapText(tester, 'No sugar');
+      await tapCheck(tester, 'No sugar');
       expect(find.text('No sugar: clean day logged'), findsOneWidget);
     });
 
@@ -121,7 +121,7 @@ void main() {
         ],
       );
       await tapLabel(tester, 'Wednesday 25 November');
-      await tapText(tester, 'Piano');
+      await tapCheck(tester, 'Piano');
       expect(find.text('Piano marked done for 25 Nov'), findsOneWidget);
       await tapUndo(tester);
       expect(habitsOf(tester).state.byId('a')!.isDoneOn(ago(3)), isFalse);
@@ -134,7 +134,7 @@ void main() {
       );
       settingsOf(tester).setCelebrations(false);
       await tester.pumpAndSettle();
-      await tapText(tester, 'Piano');
+      await tapCheck(tester, 'Piano');
       expect(find.text('Piano marked done'), findsOneWidget);
     });
   });
@@ -149,9 +149,9 @@ void main() {
           tickHabit(id: 'b', name: 'Gym'),
         ],
       );
-      await tapText(tester, 'Piano');
+      await tapCheck(tester, 'Piano');
       expect(haptics.last, 'HapticFeedbackType.mediumImpact');
-      await tapText(tester, 'Piano');
+      await tapCheck(tester, 'Piano');
       expect(haptics.last, 'HapticFeedbackType.selectionClick');
     });
 
@@ -164,7 +164,7 @@ void main() {
           tickHabit(id: 'b', name: 'Gym'),
         ],
       );
-      await tapText(tester, 'Steps');
+      await tapCheck(tester, 'Steps');
       expect(haptics, isEmpty);
       expect(find.byType(SnackBar), findsNothing);
     });
@@ -181,7 +181,7 @@ void main() {
         ],
       );
       expect(find.text('DONE · 1'), findsNothing);
-      await tapText(tester, 'Piano');
+      await tapCheck(tester, 'Piano');
       expect(find.text('DONE · 1'), findsOneWidget);
       double y(String t) => tester.getTopLeft(find.text(t)).dy;
       expect(y('Gym'), lessThan(y('Read')));
@@ -216,7 +216,7 @@ void main() {
         ],
       );
       expect(find.text('DONE · 1'), findsNothing);
-      await tapText(tester, 'Steps');
+      await tapCheck(tester, 'Steps');
       expect(find.text('DONE · 1'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Gym')).dy,

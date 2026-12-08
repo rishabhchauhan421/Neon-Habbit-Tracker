@@ -47,7 +47,7 @@ class _TodayScreenState extends State<TodayScreen> {
     _ => h.category == _filter,
   };
 
-  /// The row tap: ticks a tick habit, adds one step to a count habit.
+  /// The check button: ticks a tick habit, adds one step to a count habit.
   void _act(Habit h, DateTime day) {
     // A met monthly goal already covers every day of its month. Tapping a
     // day it wasn't logged on says so instead of logging a second day.
@@ -186,6 +186,7 @@ class _TodayScreenState extends State<TodayScreen> {
       habit: h,
       day: day,
       onAct: () => _act(h, day),
+      onOpen: () => widget.onOpenInsights(h.id),
       onLongPress: () => _hold(h, day, isToday: isToday),
     );
 
@@ -411,12 +412,14 @@ class _HabitTile extends StatelessWidget {
     required this.habit,
     required this.day,
     required this.onAct,
+    required this.onOpen,
     required this.onLongPress,
   });
 
   final Habit habit;
   final DateTime day;
   final VoidCallback onAct;
+  final VoidCallback onOpen;
   final VoidCallback onLongPress;
 
   @override
@@ -464,16 +467,17 @@ class _HabitTile extends StatelessWidget {
         ? 'Add ${fmtNum(h.step)} ${h.unit} to ${h.name}'
         : 'Mark ${h.name}${done ? ' not done' : ' done'}';
 
-    // The whole row logs: tap ticks (or adds a step), long-press opens the
-    // quick-log sheet or the options. The circle on the right shows state
-    // and is a second, labelled target for screen readers.
+    // Only the circle on the right logs (tick, or add a step), so a stray tap
+    // never changes a day. Tapping anywhere else on the row opens the habit's
+    // insights; long-press opens the quick-log sheet or the options.
     return Semantics(
+      onTapHint: 'Open insights',
       onLongPressHint: h.isMeasurable ? 'Log an amount' : 'Habit options',
       child: NeonBox(
         height: 64,
         radius: 18,
         padding: const EdgeInsets.fromLTRB(12, 0, 10, 0),
-        onTap: onAct,
+        onTap: onOpen,
         onLongPress: onLongPress,
         child: Row(
           children: [
