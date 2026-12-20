@@ -12,7 +12,8 @@ import '../theme.dart';
 import '../widgets/neon.dart';
 import 'habit_actions.dart' show openLog, showHabitOptions;
 import 'quick_log_sheet.dart';
-import 'today_screen.dart' show describeLog, describeMonthDone, showMonthDone;
+import 'today_screen.dart'
+    show describeLog, describeMonthDone, keepActionBar, showMonthDone;
 
 class WeekScreen extends StatefulWidget {
   const WeekScreen({super.key, required this.onOpenInsights});
@@ -101,6 +102,8 @@ class _WeekScreenState extends State<WeekScreen> {
                 : describeLog(after, day, isToday: sameDay(day, today)),
           ),
           duration: const Duration(seconds: 4),
+          // A bar with an action stays up forever unless told otherwise.
+          persist: keepActionBar(context),
           action: SnackBarAction(
             label: 'Undo',
             onPressed: () {
