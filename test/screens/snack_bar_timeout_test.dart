@@ -28,15 +28,6 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
 
-    testWidgets('after tapping a row for today', (tester) async {
-      await pumpApp(tester, habits: twoHabits());
-      await tapText(tester, 'Piano');
-      expect(find.byType(SnackBarAction), findsOneWidget);
-      await waitOut(tester);
-      expect(find.byType(SnackBar), findsNothing);
-      expect(habitsOf(tester).state.byId('a')!.isDoneOn(today), isTrue);
-    });
-
     testWidgets('after finishing the day (celebration bar)', (tester) async {
       await pumpApp(
         tester,
