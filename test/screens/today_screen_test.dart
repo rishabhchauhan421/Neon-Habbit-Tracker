@@ -4,6 +4,7 @@ import 'package:neon_habit_tracker/data/sample_habits.dart';
 import 'package:neon_habit_tracker/domain/app_settings.dart';
 import 'package:neon_habit_tracker/logic/dates.dart';
 import 'package:neon_habit_tracker/models/habit.dart';
+import 'package:neon_habit_tracker/widgets/neon.dart';
 
 import '../helpers.dart';
 
@@ -528,7 +529,7 @@ void main() {
       expect(find.text('DONE · 1'), findsOneWidget);
       expect(find.text('1 of 2 done', findRichText: true), findsOneWidget);
 
-      await tapText(tester, 'Run');
+      await tapCheck(tester, 'Run');
       final run = habitsOf(tester).state.byId('r')!;
       expect(run.valueOn(ago(16)), run.step);
       expect(run.valueOn(today), 0);
@@ -616,7 +617,9 @@ void main() {
   });
 
   group('row actions', () {
-    testWidgets('tapping anywhere on a tick habit ticks it', (tester) async {
+    testWidgets('the check button ticks a tick habit, with undo', (
+      tester,
+    ) async {
       await pumpApp(
         tester,
         habits: [
@@ -624,18 +627,83 @@ void main() {
           tickHabit(id: 'b', name: 'Gym'),
         ],
       );
-      await tapText(tester, 'Gym');
+      await tapCheck(tester, 'Gym');
       expect(habitsOf(tester).state.byId('b')!.isDoneOn(today), isTrue);
+      expect(find.text('Gym marked done'), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
       expect(find.text('INSIGHTS'), findsNothing);
-      await tapText(tester, 'Gym');
+      await tapCheck(tester, 'Gym');
       expect(habitsOf(tester).state.byId('b')!.isDoneOn(today), isFalse);
     });
 
-    testWidgets('tapping a measurable habit adds one step', (tester) async {
+    testWidgets('the plus button adds one step to a count habit', (
+      tester,
+    ) async {
       await pumpApp(tester, habits: [measurableHabit(name: 'Run')]);
-      await tapText(tester, 'Run');
+      await tapCheck(tester, 'Run');
       expect(habitsOf(tester).state.byId('m')!.valueOn(today), 0.5);
       expect(find.text('0.5 / 5 km'), findsOneWidget);
+    });
+
+    for (final (what, part) in [
+      ('name', 'Gym'),
+      ('progress text', 'Start a streak today'),
+    ]) {
+      testWidgets('tapping the $what opens insights without logging', (
+        tester,
+      ) async {
+        await pumpApp(
+          tester,
+          habits: [
+            tickHabit(id: 'a', name: 'Piano', daysAgo: [1]),
+            tickHabit(id: 'b', name: 'Gym'),
+          ],
+        );
+        await tapText(tester, part);
+        expect(habitsOf(tester).state.byId('b')!.isDoneOn(today), isFalse);
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.text('INSIGHTS'), findsOneWidget);
+        expect(find.text('Gym'), findsWidgets);
+      });
+    }
+
+    testWidgets('tapping the icon opens insights for a count habit too', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano'),
+          measurableHabit(name: 'Run'),
+        ],
+      );
+      final row = find.ancestor(
+        of: find.text('Run'),
+        matching: find.byType(InkWell),
+      );
+      await tester.tap(
+        find.descendant(of: row.first, matching: find.byType(HabitIconTile)),
+      );
+      await tester.pumpAndSettle();
+      expect(habitsOf(tester).state.byId('m')!.valueOn(today), 0);
+      expect(find.text('INSIGHTS'), findsOneWidget);
+      expect(find.text('Run'), findsWidgets);
+    });
+
+    testWidgets('tapping a row on a past day opens insights, logs nothing', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        habits: [
+          tickHabit(id: 'a', name: 'Piano'),
+          tickHabit(id: 'b', name: 'Gym'),
+        ],
+      );
+      await tapLabel(tester, 'Wednesday 25 November');
+      await tapText(tester, 'Piano');
+      expect(habitsOf(tester).state.byId('a')!.isDoneOn(ago(3)), isFalse);
+      expect(find.text('INSIGHTS'), findsOneWidget);
     });
 
     testWidgets('long press on a tick habit still offers insights', (

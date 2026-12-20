@@ -16,6 +16,7 @@ import 'package:neon_habit_tracker/models/habit.dart';
 import 'package:neon_habit_tracker/data/habit_repository.dart';
 import 'package:neon_habit_tracker/state/app_clock.dart';
 import 'package:neon_habit_tracker/theme.dart';
+import 'package:neon_habit_tracker/widgets/neon.dart' show CircleIconButton;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_app_updater.dart';
@@ -147,6 +148,18 @@ Finder label(String text) => find.bySemanticsLabel(text);
 
 Future<void> tapLabel(WidgetTester tester, String text) async {
   await tester.tap(label(text));
+  await tester.pumpAndSettle();
+}
+
+/// Taps the check (or +) button on [habit]'s Today row: the only part of
+/// the row that logs.
+Future<void> tapCheck(WidgetTester tester, String habit) async {
+  final name = RegExp('\\b${RegExp.escape(habit)}\\b');
+  final button = find.byWidgetPredicate(
+    (w) => w is CircleIconButton && name.hasMatch(w.label),
+  );
+  await tester.ensureVisible(button.first);
+  await tester.tap(button.first);
   await tester.pumpAndSettle();
 }
 
