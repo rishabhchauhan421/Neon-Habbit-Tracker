@@ -42,7 +42,7 @@ class _ReminderWatcherState extends State<ReminderWatcher> {
         content: Text(
           'To ring at the exact minute you picked, Android needs you to '
           'allow alarms and reminders for Neon. Without it, reminders can '
-          'arrive a few minutes late.',
+          'arrive up to an hour late.',
           style: AppFonts.body(size: 14, color: Neon.muted),
         ),
         actions: [

@@ -4,8 +4,8 @@
     <!-- Habit reminders are scheduled on the phone itself, no server:
          POST_NOTIFICATIONS shows them (Android 13+ asks the user),
          SCHEDULE_EXACT_ALARM lets them ring at the exact minute (the user
-         can allow it in "Alarms & reminders"; without it they may be a few
-         minutes late), RECEIVE_BOOT_COMPLETED puts them back after a
+         can allow it in "Alarms & reminders"; without it they may be up to
+         an hour late), RECEIVE_BOOT_COMPLETED puts them back after a
          restart. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />

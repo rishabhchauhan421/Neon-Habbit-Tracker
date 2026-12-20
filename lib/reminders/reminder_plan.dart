@@ -4,6 +4,10 @@ import '../logic/dates.dart';
 import '../logic/stats.dart';
 import '../models/habit.dart';
 
+/// How late Android may deliver a reminder that isn't allowed to ring at the
+/// exact minute.
+const inexactWindow = Duration(hours: 1);
+
 /// One repeating on-device reminder: a habit at a time of day, either every
 /// day ([weekday] null) or on one day of the week.
 ///
@@ -20,6 +24,7 @@ class ReminderSlot extends Equatable {
     required this.minute,
     required this.weekday,
     required this.first,
+    this.late = false,
   });
 
   /// Notification id. Stable for a habit and day, so a change replaces the
@@ -37,6 +42,21 @@ class ReminderSlot extends Equatable {
   /// The first time it fires, as a local wall-clock time.
   final DateTime first;
 
+  /// Today's time passed less than [inexactWindow] ago and the habit isn't
+  /// done: without exact alarms, today's reminder may still be on its way.
+  final bool late;
+
+  /// Whether [other] rings at the same time with the same text, whatever
+  /// the date it starts from.
+  bool sameReminder(ReminderSlot other) =>
+      id == other.id &&
+      habitId == other.habitId &&
+      title == other.title &&
+      body == other.body &&
+      hour == other.hour &&
+      minute == other.minute &&
+      weekday == other.weekday;
+
   bool get daily => weekday == null;
 
   @override
@@ -49,6 +69,7 @@ class ReminderSlot extends Equatable {
     minute,
     weekday,
     first,
+    late,
   ];
 
   @override
@@ -87,6 +108,14 @@ List<ReminderSlot> planReminders(
     final base = _baseId(h.id, usedIds);
     final body = reminderBody(h);
 
+    final todayAt = DateTime(today.year, today.month, today.day, hour, minute);
+    final lateToday =
+        !doneToday &&
+        !monthMet &&
+        days[today.weekday - 1] &&
+        !todayAt.isAfter(now) &&
+        now.difference(todayAt) < inexactWindow;
+
     DateTime firstOn(bool Function(DateTime day) allowed) {
       // 45 days reaches past the end of any month.
       for (var i = 0; i <= 45; i++) {
@@ -113,6 +142,7 @@ List<ReminderSlot> planReminders(
           minute: minute,
           weekday: null,
           first: firstOn((_) => true),
+          late: lateToday,
         ),
       );
       continue;
@@ -130,6 +160,7 @@ List<ReminderSlot> planReminders(
           minute: minute,
           weekday: weekday,
           first: firstOn((day) => day.weekday == weekday),
+          late: lateToday && today.weekday == weekday,
         ),
       );
     }

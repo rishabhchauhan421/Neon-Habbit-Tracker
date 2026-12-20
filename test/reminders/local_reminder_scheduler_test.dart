@@ -14,6 +14,7 @@ ReminderSlot slot(
   int hour = 20,
   String habit = 'h',
   DateTime? first,
+  bool late = false,
 }) => ReminderSlot(
   id: id,
   habitId: habit,
@@ -23,6 +24,7 @@ ReminderSlot slot(
   minute: 30,
   weekday: weekday,
   first: first ?? DateTime(2030, 1, 7, hour, 30),
+  late: late,
 );
 
 /// The plugin's native side, faked.
@@ -255,6 +257,43 @@ void main() {
         expect(native.named('pendingNotificationRequests'), isEmpty);
       },
     );
+
+    group('an inexact reminder that is due but not delivered', () {
+      final tomorrow = DateTime(2030, 1, 8, 20, 30);
+
+      Future<LocalReminderScheduler> scheduled({bool exact = false}) async {
+        final s = make();
+        await s.init();
+        await s.sync([slot(8)], exact: exact);
+        native.calls.clear();
+        return s;
+      }
+
+      test('is left alone while it may still arrive', () async {
+        final s = await scheduled();
+        await s.sync([slot(8, first: tomorrow, late: true)], exact: false);
+        expect(native.calls, isEmpty);
+        // Once the hour is over the next one is scheduled as usual.
+        await s.sync([slot(8, first: tomorrow)], exact: false);
+        expect(native.named('zonedSchedule'), hasLength(1));
+      });
+
+      test('is replaced when the habit is done, edited or exact', () async {
+        var s = await scheduled();
+        await s.sync([slot(8, first: tomorrow)], exact: false);
+        expect(native.named('zonedSchedule'), hasLength(1));
+
+        s = await scheduled();
+        await s.sync([
+          slot(8, hour: 19, first: tomorrow, late: true),
+        ], exact: false);
+        expect(native.named('zonedSchedule'), hasLength(1));
+
+        s = await scheduled(exact: true);
+        await s.sync([slot(8, first: tomorrow, late: true)], exact: true);
+        expect(native.named('zonedSchedule'), hasLength(1));
+      });
+    });
 
     test('a new time zone reschedules everything', () async {
       var zone = 'Asia/Kolkata';

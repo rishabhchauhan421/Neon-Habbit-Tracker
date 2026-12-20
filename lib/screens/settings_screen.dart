@@ -403,7 +403,7 @@ class _RemindersRow extends StatelessWidget {
         cubit.allowNotifications,
       ),
       _ when r.inexact => (
-        'May arrive a few minutes late. Tap to ring on time.',
+        'May arrive up to an hour late. Tap to ring on time.',
         cubit.allowExactAlarms,
       ),
       _ => ('Rings on this phone at each habit\'s time', null),
