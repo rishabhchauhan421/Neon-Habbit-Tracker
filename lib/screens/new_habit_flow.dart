@@ -42,7 +42,9 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
   final List<String> _customCategories = [];
   bool _reminder = true;
   TimeOfDay _time = const TimeOfDay(hour: 7, minute: 0);
-  List<bool> _days = [true, false, true, false, true, false, false];
+
+  /// Every day, so a new reminder rings the next time its hour comes round.
+  List<bool> _days = List.filled(7, true);
 
   @override
   void initState() {

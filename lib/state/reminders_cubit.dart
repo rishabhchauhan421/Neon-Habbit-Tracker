@@ -32,7 +32,7 @@ class RemindersState extends Equatable {
   /// Notifications are known to be blocked.
   bool get blocked => supported && permissions.notifications == false;
 
-  /// Notifications work but Android may deliver them a few minutes late.
+  /// Notifications work but Android may deliver them up to an hour late.
   bool get inexact =>
       supported &&
       permissions.notifications == true &&

@@ -65,6 +65,7 @@ void main() {
     expect(h.category, 'Fitness');
     expect(h.reminder, isTrue);
     expect(h.reminderMinutes, 7 * 60);
+    expect(h.reminderDays, everyElement(isTrue));
     expect(h.createdAt, today);
     expect(find.text('Morning run'), findsOneWidget);
   });
@@ -413,7 +414,7 @@ void main() {
       await tapText(tester, 'Create habit');
       final h = habitsOf(tester).state.habits.single;
       expect(h.reminder, isTrue);
-      expect(h.reminderDays, [false, true, true, false, true, false, false]);
+      expect(h.reminderDays, [false, false, true, true, true, true, true]);
     });
 
     testWidgets('reminder can be turned off', (tester) async {

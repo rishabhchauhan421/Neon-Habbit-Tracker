@@ -63,6 +63,29 @@ void main() {
       expect(s.first, DateTime(2026, 11, 29, 7));
     });
 
+    test('late: due within the last hour and not done', () {
+      bool late(Habit h) => planReminders([h], now: now).single.late;
+      expect(late(remind('a', at: 8 * 60 + 1)), isTrue);
+      expect(late(remind('a', at: 9 * 60)), isTrue);
+      expect(late(remind('a', at: 8 * 60)), isFalse);
+      expect(late(remind('a', at: 9 * 60 + 1)), isFalse);
+      expect(late(remind('a', at: 8 * 60 + 30, doneToday: true)), isFalse);
+    });
+
+    test('late: only the slot for today', () {
+      final slots = planReminders([
+        remind(
+          'a',
+          at: 8 * 60 + 30,
+          days: [true, false, false, false, false, true, false],
+        ),
+      ], now: now);
+      expect(
+        {for (final s in slots) s.weekday: s.late},
+        {DateTime.monday: false, DateTime.saturday: true},
+      );
+    });
+
     test('exactly now counts as gone', () {
       final s = planReminders([remind('a', at: 9 * 60)], now: now).single;
       expect(s.first, DateTime(2026, 11, 29, 9));

@@ -63,8 +63,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(phone.calls, contains('requestNotifications'));
-    // The flow's default days: Monday, Wednesday, Friday.
-    expect(phone.scheduled.map((s) => s.weekday), [1, 3, 5]);
+    // The flow's default days: every day, as one daily reminder.
+    expect(phone.scheduled.single.daily, isTrue);
     expect(phone.scheduled.every((s) => s.title == 'Stretch'), isTrue);
   });
 
@@ -243,7 +243,7 @@ void main() {
     expect(find.text('Ring on time?'), findsNothing);
 
     await openSettings(tester);
-    const fix = 'May arrive a few minutes late. Tap to ring on time.';
+    const fix = 'May arrive up to an hour late. Tap to ring on time.';
     expect(find.text(fix), findsOneWidget);
     await tapText(tester, fix);
     expect(phone.calls, contains('requestExactAlarms'));

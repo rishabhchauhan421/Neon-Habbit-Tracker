@@ -255,6 +255,15 @@ class LocalReminderScheduler implements ReminderScheduler {
     for (final s in slots) {
       final prev = have[s.id];
       if (prev != null && prev.$1 == s && prev.$2 == exact) continue;
+      // An inexact reminder that's due but not delivered yet: rescheduling
+      // would replace it with the next one, and today's would never arrive.
+      if (prev != null &&
+          !prev.$2 &&
+          !exact &&
+          s.late &&
+          prev.$1.sameReminder(s)) {
+        continue;
+      }
       var asExact = exact;
       try {
         await _schedule(s, exact: asExact);
