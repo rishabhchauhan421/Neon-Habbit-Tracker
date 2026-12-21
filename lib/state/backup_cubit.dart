@@ -5,6 +5,7 @@ import '../backup/backup_schedule.dart';
 import '../backup/backup_snapshot.dart';
 import '../backup/cloud_backup_service.dart';
 import '../data/habit_repository.dart';
+import '../l10n/l10n.dart';
 import 'app_clock.dart';
 import 'habits_cubit.dart';
 import 'settings_cubit.dart';
@@ -160,7 +161,8 @@ class BackupCubit extends Cubit<BackupState> {
         state.copyWith(
           account: () => account,
           activity: BackupActivity.idle,
-          notice: () => _notice('Connected to ${state.providerName}.'),
+          notice: () =>
+              _notice(_l10n.connectedTo(provider: state.providerName)),
         ),
       );
       return true;
@@ -194,7 +196,7 @@ class BackupCubit extends Cubit<BackupState> {
         account: () => null,
         frequency: BackupFrequency.off,
         lastError: () => null,
-        notice: () => _notice('Disconnected. Your backup is still there.'),
+        notice: () => _notice(_l10n.disconnectedNotice),
       ),
     );
   }
@@ -235,7 +237,7 @@ class BackupCubit extends Cubit<BackupState> {
           lastError: () => null,
           notice: automatic
               ? null
-              : () => _notice('Backed up to ${state.providerName}.'),
+              : () => _notice(_l10n.backedUpTo(provider: state.providerName)),
         ),
       );
     } on BackupCancelled {
@@ -264,8 +266,7 @@ class BackupCubit extends Cubit<BackupState> {
         state.copyWith(
           activity: BackupActivity.idle,
           notice: remote == null
-              ? () =>
-                    _notice('There is no backup in ${state.providerName} yet.')
+              ? () => _notice(_l10n.noBackupIn(provider: state.providerName))
               : null,
         ),
       );
@@ -293,9 +294,7 @@ class BackupCubit extends Cubit<BackupState> {
       emit(
         state.copyWith(
           activity: BackupActivity.idle,
-          notice: () => _notice(
-            'Restored $n habit${n == 1 ? '' : 's'} from your backup.',
-          ),
+          notice: () => _notice(_l10n.restoredHabits(count: n)),
         ),
       );
       return true;
@@ -313,9 +312,35 @@ class BackupCubit extends Cubit<BackupState> {
   BackupNotice _notice(String text, {bool isError = false}) =>
       BackupNotice(++_noticeId, text, isError: isError);
 
-  static String _describe(Object e) => switch (e) {
-    BackupException(:final message) => message,
-    FormatException(:final message) => message,
-    _ => 'Something went wrong with the backup. Try again.',
-  };
+  AppLocalizations get _l10n => resolveL10n(_settings.state.language);
+
+  String _describe(Object e) {
+    final l10n = _l10n;
+    final (String? message, BackupProblem? problem) = switch (e) {
+      BackupException(:final message, :final problem) => (message, problem),
+      BackupFileException(:final message, :final problem) => (message, problem),
+      _ => (null, null),
+    };
+    // The English message may carry extra details, so prefer it in English.
+    if (message != null && (problem == null || l10n.localeName == 'en')) {
+      return message;
+    }
+    return switch (problem) {
+      null => l10n.backupFailed,
+      BackupProblem.accessDenied => l10n.backupAccessDenied,
+      BackupProblem.signInCancelled => l10n.backupSignInCancelled,
+      BackupProblem.signInFailed => l10n.backupSignInFailed,
+      BackupProblem.signInAgain => l10n.backupSignInAgain,
+      BackupProblem.offline => l10n.backupOffline,
+      BackupProblem.storageFull => l10n.backupStorageFull,
+      BackupProblem.refused => l10n.backupRefused,
+      BackupProblem.serverProblem => l10n.backupServerProblem,
+      BackupProblem.iCloudOff => l10n.backupICloudOff,
+      BackupProblem.iCloudProblem => l10n.backupICloudProblem,
+      BackupProblem.noBackup => l10n.noBackupIn(provider: state.providerName),
+      BackupProblem.notOurs => l10n.backupNotOurs,
+      BackupProblem.newerVersion => l10n.backupNewerVersion,
+      BackupProblem.damaged => l10n.backupDamaged,
+    };
+  }
 }

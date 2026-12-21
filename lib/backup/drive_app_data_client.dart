@@ -98,23 +98,32 @@ class DriveAppDataClient {
     } on Exception {
       throw const BackupException(
         "Couldn't reach Google Drive. Check your connection and try again.",
+        BackupProblem.offline,
       );
     }
     if (res.statusCode >= 200 && res.statusCode < 300) return res;
     final (reason, message) = _googleError(res.body);
-    throw BackupException(switch ((res.statusCode, reason)) {
+    throw switch ((res.statusCode, reason)) {
       (403, 'accessNotConfigured' || 'SERVICE_DISABLED') =>
-        'The Google Drive API is turned off for this app in Google Cloud. '
-            'Enable it under APIs & Services.',
-      (403, 'storageQuotaExceeded') ||
-      (507, _) => 'Your Google storage is full.',
-      (401, _) || (403, _) =>
+        const BackupException(
+          'The Google Drive API is turned off for this app in Google Cloud. '
+          'Enable it under APIs & Services.',
+        ),
+      (403, 'storageQuotaExceeded') || (507, _) => const BackupException(
+        'Your Google storage is full.',
+        BackupProblem.storageFull,
+      ),
+      (401, _) || (403, _) => BackupException(
         'Google Drive refused access${message == null ? '' : ': $message'}. '
-            'Disconnect and connect again in Settings.',
-      _ =>
+        'Disconnect and connect again in Settings.',
+        BackupProblem.refused,
+      ),
+      _ => BackupException(
         'Google Drive had a problem (${res.statusCode}'
-            '${message == null ? '' : ': $message'}). Try again later.',
-    });
+        '${message == null ? '' : ': $message'}). Try again later.',
+        BackupProblem.serverProblem,
+      ),
+    };
   }
 
   /// The `reason` and `message` from a Google API error body, if any.

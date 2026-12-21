@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme.dart';
 
 /// A rounded, bordered surface that can be tapped. The base of most UI.
@@ -212,12 +213,16 @@ class PrimaryButton extends StatelessWidget {
       glow: enabled ? neonGlow(accent, blur: 24, alpha: 0.4) : null,
       onTap: onPressed,
       semanticLabel: label,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Center(
-        child: Text(
-          label,
-          style: AppFonts.display(
-            size: 17,
-            color: enabled ? Neon.bg : Neon.muted,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: AppFonts.display(
+              size: 17,
+              color: enabled ? Neon.bg : Neon.muted,
+            ),
           ),
         ),
       ),
@@ -388,7 +393,9 @@ class NeonSwitch extends StatelessWidget {
               width: 52,
               height: 30,
               padding: const EdgeInsets.all(3),
-              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+              alignment: value
+                  ? AlignmentDirectional.centerEnd
+                  : AlignmentDirectional.centerStart,
               decoration: BoxDecoration(
                 color: value ? accent : Neon.line2,
                 borderRadius: BorderRadius.circular(15),
@@ -438,11 +445,11 @@ class StepHeader extends StatelessWidget {
           children: [
             CircleIconButton(
               icon: close ? Icons.close_rounded : Icons.chevron_left_rounded,
-              label: close ? 'Close' : 'Back',
+              label: close ? context.l10n.close : context.l10n.back,
               onTap: onBack,
             ),
             Text(
-              'Step $step of $total',
+              context.l10n.stepOf(step: step, total: total),
               style: AppFonts.body(
                 size: 13,
                 weight: FontWeight.w600,
@@ -625,7 +632,7 @@ Future<String?> promptText(
   required String title,
   required String hint,
   String initial = '',
-  String action = 'Add',
+  String? action,
 }) {
   final controller = TextEditingController(text: initial);
   return showDialog<String>(
@@ -642,11 +649,11 @@ Future<String?> promptText(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, controller.text),
-          child: Text(action),
+          child: Text(action ?? context.l10n.add),
         ),
       ],
     ),
@@ -667,7 +674,7 @@ Future<bool> confirm(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),

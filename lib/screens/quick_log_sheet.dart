@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../logic/dates.dart';
 import '../models/habit.dart';
 import '../theme.dart';
@@ -45,12 +46,16 @@ Future<QuickLogResult?> showQuickLog(
 );
 
 /// Parses a typed amount. Accepts a comma as the decimal mark and ignores
-/// spaces and thousands separators like "8,000" or "8 000".
-double? parseAmount(String text) {
+/// spaces and thousands separators like "8,000" or "8 000". Where the comma
+/// is the decimal mark ([decimalComma]), "8.000" is eight thousand too.
+double? parseAmount(String text, {bool decimalComma = false}) {
   var t = text.trim().replaceAll(' ', '');
   if (t.isEmpty) return null;
   // "8,000" is eight thousand; "2,5" is two and a half.
-  if (RegExp(r'^\d{1,3}(,\d{3})+(\.\d+)?$').hasMatch(t)) {
+  if (decimalComma && RegExp(r'^\d{1,3}(\.\d{3})+(,\d+)?$').hasMatch(t)) {
+    t = t.replaceAll('.', '').replaceAll(',', '.');
+  } else if (!decimalComma &&
+      RegExp(r'^\d{1,3}(,\d{3})+(\.\d+)?$').hasMatch(t)) {
     t = t.replaceAll(',', '');
   } else {
     t = t.replaceAll(',', '.');
@@ -98,6 +103,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final h = widget.habit;
     final c = h.color;
     final t = h.target;
@@ -161,7 +167,9 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
                         style: AppFonts.display(size: 20),
                       ),
                       Text(
-                        widget.isToday ? 'Today' : shortDate(widget.day),
+                        widget.isToday
+                            ? l10n.today
+                            : l10n.shortDate(widget.day),
                         style: AppFonts.body(size: 13, color: Neon.muted),
                       ),
                     ],
@@ -170,8 +178,8 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
                 if (hasTarget)
                   Text(
                     left > 0
-                        ? '${fmtNum(left)} ${h.unit} to go'
-                        : 'Target reached',
+                        ? l10n.amountToGo(amount: l10n.amount(left, h.unit))
+                        : l10n.targetReached,
                     style: AppFonts.body(size: 13, color: Neon.muted),
                   ),
               ],
@@ -181,7 +189,9 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
               children: [
                 CircleIconButton(
                   icon: Icons.remove_rounded,
-                  label: 'Subtract ${fmtNum(h.step)} ${h.unit}',
+                  label: l10n.subtractAmount(
+                    amount: l10n.amount(h.step, h.unit),
+                  ),
                   size: 48,
                   color: Neon.surface2,
                   borderColor: Neon.line2,
@@ -195,7 +205,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
-                          fmtNum(_value),
+                          l10n.number(_value),
                           style: AppFonts.display(
                             size: 56,
                             height: 1,
@@ -211,7 +221,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          h.unit,
+                          l10n.unit(h.unit),
                           style: AppFonts.display(
                             size: 18,
                             weight: FontWeight.w600,
@@ -224,7 +234,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
                 ),
                 CircleIconButton(
                   icon: Icons.add_rounded,
-                  label: 'Add ${fmtNum(h.step)} ${h.unit}',
+                  label: l10n.addAmount(amount: l10n.amount(h.step, h.unit)),
                   size: 48,
                   color: c.withValues(alpha: 0.14),
                   borderColor: c,
@@ -250,21 +260,21 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
               children: [
                 for (final s in steps) ...[
                   chip(
-                    '+${fmtNum(s)}',
-                    'Add ${fmtNum(s)} ${h.unit}, quick',
+                    l10n.plus(l10n.number(s)),
+                    l10n.quickAddAmount(amount: l10n.amount(s, h.unit)),
                     () => _set(_value + s),
                   ),
                   const SizedBox(width: 8),
                 ],
                 if (hasTarget)
                   chip(
-                    'Target',
-                    'Fill to target, ${fmtNum(t)} ${h.unit}',
+                    l10n.target,
+                    l10n.fillToTarget(amount: l10n.amount(t, h.unit)),
                     () => _set(math.max(_value, t)),
                     strong: true,
                   )
                 else
-                  chip('Clear', 'Clear to zero', () => _set(0)),
+                  chip(l10n.clear, l10n.clearToZero, () => _set(0)),
               ],
             ),
             const SizedBox(height: 12),
@@ -279,9 +289,9 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9., ]')),
               ],
               style: AppFonts.body(size: 16),
-              decoration: _field('Type an amount in ${h.unit}'),
+              decoration: _field(l10n.typeAmount(unit: l10n.unit(h.unit))),
               onChanged: (s) {
-                final v = parseAmount(s);
+                final v = parseAmount(s, decimalComma: l10n.decimalComma);
                 if (v != null) _set(v, fromTyping: true);
               },
               onSubmitted: (_) => _save(),
@@ -292,27 +302,31 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
               controller: _note,
               textCapitalization: TextCapitalization.sentences,
               style: AppFonts.body(size: 16),
-              decoration: _field('Note (optional)'),
+              decoration: _field(l10n.noteOptional),
             ),
             const SizedBox(height: 8),
             Row(
               children: [
-                TextButton.icon(
-                  onPressed: () =>
-                      Navigator.pop(context, const QuickLogOpenFull()),
-                  icon: const Icon(Icons.timer_outlined, size: 18),
-                  label: const Text('Timer & more'),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          Navigator.pop(context, const QuickLogOpenFull()),
+                      icon: const Icon(Icons.timer_outlined, size: 18),
+                      label: Text(l10n.timerAndMore),
+                    ),
+                  ),
                 ),
-                const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.pop(context, const QuickLogMore()),
-                  child: const Text('Options'),
+                  child: Text(l10n.options),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             PrimaryButton(
-              label: 'Save ${fmtNum(_value)} ${h.unit}',
+              label: l10n.saveAmount(amount: l10n.amount(_value, h.unit)),
               onPressed: _save,
             ),
           ],

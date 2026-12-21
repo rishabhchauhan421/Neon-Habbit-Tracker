@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../models/habit.dart';
 import '../state/habits_cubit.dart';
 import '../theme.dart';
@@ -29,6 +30,7 @@ Future<void> showHabitOptions(
   VoidCallback? onInsights,
 }) async {
   final cubit = context.read<HabitsCubit>();
+  final l10n = context.l10n;
   final choice = await showModalBottomSheet<String>(
     context: context,
     builder: (context) => SafeArea(
@@ -43,22 +45,27 @@ Future<void> showHabitOptions(
               child: Text(h.name, style: AppFonts.display(size: 20)),
             ),
             if (onInsights != null)
-              _option(context, 'insights', Icons.bar_chart_rounded, 'Insights'),
-            _option(context, 'timeline', Icons.timeline_rounded, 'Timeline'),
+              _option(
+                context,
+                'insights',
+                Icons.bar_chart_rounded,
+                l10n.navInsights,
+              ),
+            _option(context, 'timeline', Icons.timeline_rounded, l10n.timeline),
             if (h.isMeasurable && day != null)
-              _option(context, 'log', Icons.edit_note_rounded, 'Log a value'),
-            _option(context, 'edit', Icons.tune_rounded, 'Edit habit'),
+              _option(context, 'log', Icons.edit_note_rounded, l10n.logValue),
+            _option(context, 'edit', Icons.tune_rounded, l10n.editHabit),
             _option(
               context,
               'archive',
               Icons.archive_outlined,
-              h.archived ? 'Restore' : 'Archive',
+              h.archived ? l10n.restore : l10n.archive,
             ),
             _option(
               context,
               'delete',
               Icons.delete_outline_rounded,
-              'Delete',
+              l10n.delete,
               color: const Color(0xFFFF6B6B),
             ),
           ],
@@ -83,9 +90,9 @@ Future<void> showHabitOptions(
     case 'delete':
       final ok = await confirm(
         context,
-        title: 'Delete ${h.name}?',
-        message: 'Its whole history goes with it. Archive keeps the history.',
-        action: 'Delete',
+        title: l10n.deleteTitle(habit: h.name),
+        message: l10n.deleteBody,
+        action: l10n.delete,
       );
       if (ok) cubit.delete(h.id);
   }

@@ -41,6 +41,7 @@ Object signInError(GoogleSignInException e, {bool drive = false}) {
           : 'Google sign-in was cancelled. If you did not cancel it, this '
                 "build's signing key (SHA-1) is probably not registered in "
                 'Google Cloud.$detail',
+      drive ? BackupProblem.accessDenied : BackupProblem.signInCancelled,
     ),
     GoogleSignInExceptionCode.clientConfigurationError ||
     GoogleSignInExceptionCode.providerConfigurationError => BackupException(
@@ -48,7 +49,10 @@ Object signInError(GoogleSignInException e, {bool drive = false}) {
       'Android client (package name and SHA-1) and the web client id in '
       'Google Cloud.$detail',
     ),
-    _ => BackupException("Couldn't sign in to Google.$detail"),
+    _ => BackupException(
+      "Couldn't sign in to Google.$detail",
+      BackupProblem.signInFailed,
+    ),
   };
 }
 
@@ -145,6 +149,7 @@ class GoogleDriveBackupService extends CloudBackupService {
           throw const BackupException(
             'Google Drive needs you to sign in again. Open Settings and tap '
             'Back up now.',
+            BackupProblem.signInAgain,
           );
         }
         return h;
@@ -159,7 +164,10 @@ class GoogleDriveBackupService extends CloudBackupService {
     // Ask for Drive access now, so the first backup doesn't prompt again.
     final h = await auth.headers(scopes, prompt: true);
     if (h == null) {
-      throw const BackupException('Google Drive access was not allowed.');
+      throw const BackupException(
+        'Google Drive access was not allowed.',
+        BackupProblem.accessDenied,
+      );
     }
     return email;
   }
@@ -186,7 +194,10 @@ class GoogleDriveBackupService extends CloudBackupService {
     final c = _client(interactive: true);
     final f = await c.find();
     if (f == null) {
-      throw const BackupException('There is no backup in Google Drive yet.');
+      throw const BackupException(
+        'There is no backup in Google Drive yet.',
+        BackupProblem.noBackup,
+      );
     }
     return c.read(f.id);
   }

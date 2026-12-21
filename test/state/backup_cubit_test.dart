@@ -12,6 +12,8 @@ import 'package:neon_habit_tracker/state/settings_cubit.dart';
 import '../helpers.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late HabitRepository repo;
   late FakeBackupService cloud;
   late HabitsCubit habits;

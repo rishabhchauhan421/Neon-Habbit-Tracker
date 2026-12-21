@@ -18,8 +18,13 @@ class SettingsCubit extends Cubit<AppSettings> {
 
   void setCelebrations(bool value) => _set(state.copyWith(celebrations: value));
 
-  /// Swaps in restored settings.
-  void replace(AppSettings settings) => _set(settings);
+  /// [code] is a key of `languageNames`, or null for the phone's language.
+  void setLanguage(String? code) => _set(state.copyWith(language: () => code));
+
+  /// Swaps in restored settings. The language belongs to this phone and
+  /// isn't in the backup, so it stays.
+  void replace(AppSettings settings) =>
+      _set(settings.copyWith(language: () => state.language));
 
   void _set(AppSettings next) {
     if (next == state) return;

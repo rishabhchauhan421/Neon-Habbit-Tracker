@@ -1,3 +1,4 @@
+import 'package:neon_habit_tracker/l10n/l10n.dart';
 import 'package:neon_habit_tracker/reminders/reminder_plan.dart';
 import 'package:neon_habit_tracker/reminders/reminder_scheduler.dart';
 
@@ -22,6 +23,9 @@ class FakeReminderScheduler implements ReminderScheduler {
   final calls = <String>[];
   List<ReminderSlot> scheduled = const [];
   bool? lastExact;
+
+  /// Language of the notification channel's name.
+  String? language;
   int syncs = 0;
 
   /// When set, the next sync throws it.
@@ -33,7 +37,10 @@ class FakeReminderScheduler implements ReminderScheduler {
   );
 
   @override
-  Future<void> init() async => calls.add('init');
+  Future<void> init(AppLocalizations l10n) async {
+    calls.add('init');
+    language = l10n.localeName;
+  }
 
   @override
   Future<ReminderPermissions> check() async {

@@ -4,8 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../logic/dates.dart';
-import '../logic/stats.dart';
 import '../models/habit.dart';
 import '../domain/app_settings.dart';
 import '../state/app_clock.dart';
@@ -91,13 +91,14 @@ class _LogScreenState extends State<LogScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final habitsState = context.watch<HabitsCubit>().state;
     final settings = context.watch<SettingsCubit>().state;
     final today = context.read<AppClock>().today;
     final accent = Theme.of(context).colorScheme.primary;
     final h = habitsState.byId(widget.habitId);
     if (h == null) {
-      return const Scaffold(body: Center(child: Text('Habit not found')));
+      return Scaffold(body: Center(child: Text(l10n.habitNotFound)));
     }
     final c = h.color;
     final v = _value ?? 0;
@@ -120,7 +121,7 @@ class _LogScreenState extends State<LogScreen> {
                 children: [
                   CircleIconButton(
                     icon: Icons.chevron_left_rounded,
-                    label: 'Back',
+                    label: l10n.back,
                     onTap: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 12),
@@ -136,8 +137,11 @@ class _LogScreenState extends State<LogScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${isToday ? 'Today' : shortDate(widget.day)}'
-                          '${t == null ? '' : ' · target ${fmtNum(t)} ${h.unit}'}',
+                          [
+                            isToday ? l10n.today : l10n.shortDate(widget.day),
+                            if (t != null)
+                              l10n.targetLine(amount: l10n.amount(t, h.unit)),
+                          ].join(' · '),
                           style: AppFonts.body(size: 13, color: Neon.muted),
                         ),
                       ],
@@ -154,7 +158,7 @@ class _LogScreenState extends State<LogScreen> {
               ),
               const SizedBox(height: 20),
               NeonSegmented(
-                labels: const ['Enter value', 'Live timer'],
+                labels: [l10n.enterValue, l10n.liveTimer],
                 selected: _tab,
                 height: 44,
                 selectedColors: const [Neon.line, Neon.line],
@@ -171,13 +175,13 @@ class _LogScreenState extends State<LogScreen> {
                       _timerCard(h, accent),
                     const SizedBox(height: 20),
                     Labeled(
-                      label: 'QUICK ADD',
+                      label: l10n.quickAdd,
                       child: Row(
                         children: [
                           Expanded(
                             flex: 10,
                             child: _quick(
-                              '+${fmtNum(h.step * 2)} ${h.unit}',
+                              l10n.plus(l10n.amount(h.step * 2, h.unit)),
                               () => _set(v + h.step * 2),
                             ),
                           ),
@@ -185,7 +189,7 @@ class _LogScreenState extends State<LogScreen> {
                           Expanded(
                             flex: 10,
                             child: _quick(
-                              '+${fmtNum(h.step * 4)} ${h.unit}',
+                              l10n.plus(l10n.amount(h.step * 4, h.unit)),
                               () => _set(v + h.step * 4),
                             ),
                           ),
@@ -199,9 +203,9 @@ class _LogScreenState extends State<LogScreen> {
                                 color: c.withValues(alpha: 0.1),
                                 borderColor: c.withValues(alpha: 0.5),
                                 onTap: () => _set(math.max(v, t)),
-                                child: Center(
-                                  child: Text(
-                                    'Hit target',
+                                child: _FitLabel(
+                                  Text(
+                                    l10n.hitTarget,
                                     style: AppFonts.display(
                                       size: 15,
                                       weight: FontWeight.w600,
@@ -216,13 +220,13 @@ class _LogScreenState extends State<LogScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text('NOTE', style: AppFonts.label()),
+                    Text(l10n.noteHeader, style: AppFonts.label()),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _note,
                       style: AppFonts.body(size: 15),
                       decoration: InputDecoration(
-                        hintText: 'How did it go? (optional)',
+                        hintText: l10n.noteHint,
                         hintStyle: AppFonts.body(size: 15, color: Neon.muted),
                         filled: true,
                         fillColor: Neon.surface,
@@ -256,17 +260,20 @@ class _LogScreenState extends State<LogScreen> {
                           Expanded(
                             child: Text(
                               h.isMonthly
-                                  ? 'Monthly goal'
+                                  ? l10n.monthlyGoal
                                   : h.isWeekly
-                                  ? 'Weekly goal'
-                                  : 'Current streak',
+                                  ? l10n.weeklyGoal
+                                  : l10n.currentStreak,
                               style: AppFonts.body(color: Neon.muted),
                             ),
                           ),
                           Text(
                             h.isPeriodic
-                                ? '${stats.periodProgress(widget.day).done} of ${h.goalDays} days'
-                                : plural(stats.currentStreak, 'day'),
+                                ? l10n.doneOfDays(
+                                    done: stats.periodProgress(widget.day).done,
+                                    goal: h.goalDays,
+                                  )
+                                : l10n.daysCount(count: stats.currentStreak),
                             style: AppFonts.display(
                               size: 15,
                               weight: FontWeight.w600,
@@ -280,7 +287,7 @@ class _LogScreenState extends State<LogScreen> {
               ),
               const SizedBox(height: 12),
               PrimaryButton(
-                label: 'Save ${fmtNum(v)} ${h.unit}',
+                label: l10n.saveAmount(amount: l10n.amount(v, h.unit)),
                 onPressed: () {
                   context.read<HabitsCubit>().setValue(
                     h.id,
@@ -322,7 +329,9 @@ class _LogScreenState extends State<LogScreen> {
               children: [
                 CircleIconButton(
                   icon: Icons.remove_rounded,
-                  label: 'Subtract ${fmtNum(h.step)} ${h.unit}',
+                  label: context.l10n.subtractAmount(
+                    amount: context.l10n.amount(h.step, h.unit),
+                  ),
                   size: 52,
                   iconSize: 22,
                   color: Neon.surface2,
@@ -337,7 +346,7 @@ class _LogScreenState extends State<LogScreen> {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
-                          fmtNum(v),
+                          context.l10n.number(v),
                           style: AppFonts.display(
                             size: 88,
                             height: 1,
@@ -353,7 +362,7 @@ class _LogScreenState extends State<LogScreen> {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          h.unit,
+                          context.l10n.unit(h.unit),
                           style: AppFonts.display(
                             size: 22,
                             weight: FontWeight.w600,
@@ -366,7 +375,9 @@ class _LogScreenState extends State<LogScreen> {
                 ),
                 CircleIconButton(
                   icon: Icons.add_rounded,
-                  label: 'Add ${fmtNum(h.step)} ${h.unit}',
+                  label: context.l10n.addAmount(
+                    amount: context.l10n.amount(h.step, h.unit),
+                  ),
                   size: 52,
                   iconSize: 22,
                   color: c.withValues(alpha: 0.14),
@@ -393,8 +404,8 @@ class _LogScreenState extends State<LogScreen> {
                 Flexible(
                   child: Text(
                     h.target == null
-                        ? 'No daily target'
-                        : "$pct% of today's target",
+                        ? context.l10n.noTarget
+                        : context.l10n.percentOfTarget(percent: pct),
                     style: AppFonts.body(size: 12, color: Neon.muted),
                   ),
                 ),
@@ -404,9 +415,11 @@ class _LogScreenState extends State<LogScreen> {
                     h.target == null
                         ? ''
                         : left > 0
-                        ? '${fmtNum(left)} ${h.unit} to go'
-                        : 'Target reached',
-                    textAlign: TextAlign.right,
+                        ? context.l10n.amountToGo(
+                            amount: context.l10n.amount(left, h.unit),
+                          )
+                        : context.l10n.targetReached,
+                    textAlign: TextAlign.end,
                     style: AppFonts.body(size: 12, color: Neon.muted),
                   ),
                 ),
@@ -422,7 +435,7 @@ class _LogScreenState extends State<LogScreen> {
       return NeonCard(
         radius: 28,
         child: Text(
-          'The live timer is for habits measured in minutes or hours.',
+          context.l10n.timerOnlyTime,
           style: AppFonts.body(color: Neon.muted, height: 1.45),
         ),
       );
@@ -455,13 +468,13 @@ class _LogScreenState extends State<LogScreen> {
                   color: c.withValues(alpha: 0.14),
                   borderColor: c,
                   onTap: _toggleTimer,
-                  child: Center(
-                    child: Text(
+                  child: _FitLabel(
+                    Text(
                       running
-                          ? 'Pause'
+                          ? context.l10n.pause
                           : (_watch.elapsed == Duration.zero
-                                ? 'Start'
-                                : 'Resume'),
+                                ? context.l10n.start
+                                : context.l10n.resume),
                       style: AppFonts.display(
                         size: 15,
                         weight: FontWeight.w600,
@@ -479,9 +492,9 @@ class _LogScreenState extends State<LogScreen> {
                   onTap: _watch.elapsed.inSeconds == 0
                       ? null
                       : () => _addTimer(h),
-                  child: Center(
-                    child: Text(
-                      'Add to log',
+                  child: _FitLabel(
+                    Text(
+                      context.l10n.addToLog,
                       style: AppFonts.display(
                         size: 15,
                         weight: FontWeight.w600,
@@ -496,4 +509,19 @@ class _LogScreenState extends State<LogScreen> {
       ),
     );
   }
+}
+
+/// A button label that shrinks rather than wraps when a language is wordy.
+class _FitLabel extends StatelessWidget {
+  const _FitLabel(this.label);
+
+  final Text label;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: FittedBox(fit: BoxFit.scaleDown, child: label),
+    ),
+  );
 }

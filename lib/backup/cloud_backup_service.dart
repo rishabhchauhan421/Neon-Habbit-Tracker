@@ -11,11 +11,34 @@ class RemoteBackup extends Equatable {
   List<Object?> get props => [modifiedAt, sizeBytes];
 }
 
+/// Failures with their own wording in every language.
+enum BackupProblem {
+  accessDenied,
+  signInCancelled,
+  signInFailed,
+  signInAgain,
+  offline,
+  storageFull,
+  refused,
+  serverProblem,
+  iCloudOff,
+  iCloudProblem,
+  noBackup,
+  notOurs,
+  newerVersion,
+  damaged,
+}
+
 /// A failure the user should hear about, in words they can act on.
 class BackupException implements Exception {
-  const BackupException(this.message);
+  const BackupException(this.message, [this.problem]);
 
+  /// In English, with any details from the server.
   final String message;
+
+  /// What to say in other languages. Null for app setup mistakes, which
+  /// only a developer can fix: those show [message].
+  final BackupProblem? problem;
 
   @override
   String toString() => 'BackupException: $message';

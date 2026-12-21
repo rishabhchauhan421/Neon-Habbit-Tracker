@@ -1,10 +1,11 @@
-import 'dart:ui' show Size;
+import 'dart:ui' show Locale, Size;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
     show AxisDirection, Offset, Scrollable;
 import 'package:neon_habit_tracker/backup/cloud_backup_service.dart';
+import 'package:neon_habit_tracker/l10n/l10n.dart';
 import 'package:neon_habit_tracker/logic/dates.dart';
 import 'package:neon_habit_tracker/state/backup_cubit.dart';
 import 'package:neon_habit_tracker/main.dart';
@@ -26,6 +27,9 @@ import 'fake_reminder_scheduler.dart';
 export 'fake_app_updater.dart';
 export 'fake_backup_service.dart';
 export 'fake_reminder_scheduler.dart';
+
+/// The app's English text.
+final en = lookupAppLocalizations(const Locale('en'));
 
 /// Saturday 28 November 2026, the "today" used across the tests.
 final today = DateTime(2026, 11, 28);

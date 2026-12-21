@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../logic/dates.dart';
 import '../models/habit.dart';
 import '../state/app_clock.dart';
@@ -163,6 +164,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final editing = widget.editing != null;
     return Scaffold(
       body: SafeArea(
@@ -197,8 +199,8 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
               const SizedBox(height: 12),
               PrimaryButton(
                 label: _step < _steps
-                    ? 'Continue'
-                    : (editing ? 'Save changes' : 'Create habit'),
+                    ? l10n.continueButton
+                    : (editing ? l10n.saveChanges : l10n.createHabit),
                 onPressed: _canContinue ? _next : null,
               ),
             ],
@@ -231,19 +233,17 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
   // ---- Step 1: type ----------------------------------------------------
 
   List<Widget> _stepType() {
+    final l10n = context.l10n;
     final tick = _type == HabitType.tick;
     final build = _dir == HabitDirection.build;
     return [
-      _title(
-        'What are you tracking?',
-        'Pick how a day counts as done. You can change this later.',
-      ),
+      _title(l10n.whatTracking, l10n.whatTrackingBody),
       _typeCard(
         selected: tick,
         color: Neon.lime,
         icon: Icons.check_rounded,
-        title: 'Tick',
-        sub: 'Done or not done, once a day',
+        title: l10n.typeTick,
+        sub: l10n.typeTickBody,
         onTap: () => setState(() => _type = HabitType.tick),
       ),
       const SizedBox(height: 12),
@@ -251,15 +251,15 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
         selected: !tick,
         color: Neon.cyan,
         icon: Icons.bar_chart_rounded,
-        title: 'Measurable',
-        sub: 'Log a number: time, distance, pages, reps',
+        title: l10n.typeMeasurable,
+        sub: l10n.typeMeasurableBody,
         onTap: () => setState(() => _type = HabitType.measurable),
       ),
       const SizedBox(height: 24),
       Labeled(
-        label: 'DIRECTION',
+        label: l10n.direction,
         child: NeonSegmented(
-          labels: const ['Build it', 'Quit it'],
+          labels: [l10n.buildIt, l10n.quitIt],
           icons: const [Icons.trending_up_rounded, Icons.block_rounded],
           selected: build ? 0 : 1,
           selectedColors: [Theme.of(context).colorScheme.primary, Neon.orange],
@@ -270,10 +270,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
       ),
       const SizedBox(height: 10),
       Text(
-        build
-            ? 'A positive routine. Every completed day adds to your streak.'
-            : 'A pattern you want to stop. Each day you resist adds to your '
-                  'streak; a relapse resets it.',
+        build ? l10n.buildBody : l10n.quitBody,
         style: AppFonts.body(size: 13, color: Neon.muted, height: 1.45),
       ),
     ];
@@ -286,54 +283,60 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
     required String title,
     required String sub,
     required VoidCallback onTap,
-  }) => NeonBox(
-    height: 96,
-    radius: 22,
-    borderWidth: 1.5,
-    color: selected ? color.withValues(alpha: 0.08) : Neon.surface,
-    borderColor: selected ? color : Neon.line,
-    glow: selected ? neonGlow(color, blur: 22, alpha: 0.25) : null,
-    onTap: onTap,
-    selected: selected,
-    semanticLabel: '$title. $sub',
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    child: Row(
-      children: [
-        HabitIconTile(
-          icon: icon,
-          color: color,
-          size: 52,
-          radius: 16,
-          iconSize: 26,
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: AppFonts.display(size: 19)),
-              const SizedBox(height: 4),
-              Text(sub, style: AppFonts.body(size: 13, color: Neon.muted)),
-            ],
+  }) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 96),
+    child: NeonBox(
+      radius: 22,
+      borderWidth: 1.5,
+      color: selected ? color.withValues(alpha: 0.08) : Neon.surface,
+      borderColor: selected ? color : Neon.line,
+      glow: selected ? neonGlow(color, blur: 22, alpha: 0.25) : null,
+      onTap: onTap,
+      selected: selected,
+      semanticLabel: '$title. $sub',
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          HabitIconTile(
+            icon: icon,
+            color: color,
+            size: 52,
+            radius: 16,
+            iconSize: 26,
           ),
-        ),
-        Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: selected ? color : Colors.transparent,
-            border: Border.all(color: selected ? color : Neon.line3, width: 2),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppFonts.display(size: 19)),
+                const SizedBox(height: 4),
+                Text(sub, style: AppFonts.body(size: 13, color: Neon.muted)),
+              ],
+            ),
           ),
-        ),
-      ],
+          Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: selected ? color : Colors.transparent,
+              border: Border.all(
+                color: selected ? color : Neon.line3,
+                width: 2,
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 
   // ---- Step 2: name and look ------------------------------------------
 
   List<Widget> _stepLook() {
+    final l10n = context.l10n;
     final c = Neon.palette[_color];
     return [
       Row(
@@ -355,12 +358,12 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Make it yours',
+                  l10n.makeItYours,
                   style: AppFonts.display(size: 30, height: 1.1),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'A name, an icon and a glow you will spot at a glance.',
+                  l10n.makeItYoursBody,
                   style: AppFonts.body(
                     size: 14,
                     color: Neon.muted,
@@ -373,16 +376,16 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
         ],
       ),
       const SizedBox(height: 24),
-      Text('NAME', style: AppFonts.label()),
+      Text(l10n.nameHeader, style: AppFonts.label()),
       const SizedBox(height: 8),
       _textField(
         controller: _name,
-        hint: 'e.g. Morning run',
+        hint: l10n.nameHint,
         autofocus: widget.editing == null,
       ),
       const SizedBox(height: 24),
       Labeled(
-        label: 'ICON',
+        label: l10n.iconHeader,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -396,7 +399,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
                 itemBuilder: (context, i) => NeonChip(
                   height: 36,
                   color: c,
-                  label: habitIconGroups[i],
+                  label: l10n.iconGroup(group: habitIconGroups[i]),
                   selected: habitIconGroups[i] == _iconGroup,
                   onTap: () => setState(() => _iconGroup = habitIconGroups[i]),
                 ),
@@ -420,7 +423,9 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
                     borderColor: i == _icon ? c : Neon.line,
                     onTap: () => setState(() => _icon = i),
                     selected: i == _icon,
-                    semanticLabel: '${habitIcons[i].label} icon',
+                    semanticLabel: l10n.iconLabel(
+                      icon: l10n.icon(habitIcons[i]),
+                    ),
                     child: Center(
                       child: Icon(
                         habitIcons[i].icon,
@@ -436,7 +441,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
       ),
       const SizedBox(height: 24),
       Labeled(
-        label: 'GLOW',
+        label: l10n.glowHeader,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -444,7 +449,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
               Semantics(
                 button: true,
                 selected: i == _color,
-                label: Neon.paletteNames[i],
+                label: l10n.colorName(color: Neon.paletteNames[i]),
                 excludeSemantics: true,
                 child: InkResponse(
                   onTap: () => setState(() => _color = i),
@@ -475,26 +480,26 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
   // ---- Step 3: tracking -----------------------------------------------
 
   List<Widget> _stepTrack() {
+    final l10n = context.l10n;
     final accent = Theme.of(context).colorScheme.primary;
     final measurable = _type == HabitType.measurable;
     final periodic = _goal != GoalKind.daily;
     final monthly = _goal == GoalKind.monthly;
-    final period = monthly ? 'month' : 'week';
     final goalDays = monthly ? _monthlyDays : _weeklyDays;
     final maxDays = monthly ? maxMonthlyDays : maxWeeklyDays;
     final units = [...unitSteps.keys, ..._customUnits];
     return [
-      _title(measurable ? 'How do you measure it?' : 'How often?'),
+      _title(measurable ? l10n.howMeasure : l10n.howOften),
       if (measurable) ...[
         Labeled(
-          label: 'UNIT',
+          label: l10n.unitHeader,
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               for (final u in units)
                 NeonChip(
-                  label: u,
+                  label: l10n.unit(u),
                   selected: u == _unit,
                   onTap: () => setState(() => _unit = u),
                 ),
@@ -505,12 +510,12 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
                 borderColor: Neon.line3,
                 color: Colors.transparent,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                semanticLabel: 'Custom unit',
+                semanticLabel: l10n.customUnit,
                 onTap: () async {
                   final u = await promptText(
                     context,
-                    title: 'Custom unit',
-                    hint: 'e.g. laps',
+                    title: l10n.customUnit,
+                    hint: l10n.customUnitHint,
                   );
                   final v = u?.trim() ?? '';
                   if (v.isNotEmpty) {
@@ -523,7 +528,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
                 child: Center(
                   widthFactor: 1,
                   child: Text(
-                    'Custom',
+                    l10n.custom,
                     style: AppFonts.body(
                       weight: FontWeight.w600,
                       color: accent,
@@ -535,7 +540,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
           ),
         ),
         const SizedBox(height: 24),
-        Text('DAILY TARGET (OPTIONAL)', style: AppFonts.label()),
+        Text(l10n.dailyTargetHeader, style: AppFonts.label()),
         const SizedBox(height: 8),
         NeonBox(
           height: 64,
@@ -561,7 +566,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
                 ),
               ),
               Text(
-                _unit,
+                l10n.unit(_unit),
                 style: AppFonts.display(
                   size: 18,
                   weight: FontWeight.w600,
@@ -573,15 +578,15 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Leave empty and any logged value counts as done.',
+          l10n.noTargetHint,
           style: AppFonts.body(size: 13, color: Neon.muted),
         ),
         const SizedBox(height: 24),
       ],
       Labeled(
-        label: 'GOAL',
+        label: l10n.goalHeader,
         child: NeonSegmented(
-          labels: const ['Every day', 'Weekly', 'Monthly'],
+          labels: [l10n.everyDay, l10n.weekly, l10n.monthly],
           selected: _goal.index,
           onChanged: (i) => setState(() => _goal = GoalKind.values[i]),
         ),
@@ -596,7 +601,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
             children: [
               CircleIconButton(
                 icon: Icons.remove_rounded,
-                label: 'Fewer days per $period',
+                label: monthly ? l10n.fewerDaysMonth : l10n.fewerDaysWeek,
                 size: 48,
                 color: Neon.surface2,
                 borderColor: Neon.line2,
@@ -625,7 +630,9 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        goalDays == 1 ? 'day per $period' : 'days per $period',
+                        monthly
+                            ? l10n.daysPerMonth(count: goalDays)
+                            : l10n.daysPerWeek(count: goalDays),
                         style: AppFonts.body(size: 15, weight: FontWeight.w500),
                       ),
                     ),
@@ -634,7 +641,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
               ),
               CircleIconButton(
                 icon: Icons.add_rounded,
-                label: 'More days per $period',
+                label: monthly ? l10n.moreDaysMonth : l10n.moreDaysWeek,
                 size: 48,
                 color: accent.withValues(alpha: 0.14),
                 borderColor: accent,
@@ -647,12 +654,12 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
           ),
         ),
         const SizedBox(height: 10),
-        Text(
-          '${measurable ? 'Hit your target' : 'Tick it off'} on $goalDays '
-          '${goalDays == 1 ? 'day' : 'days'} a $period. Days off never break '
-          'the streak.',
-          style: AppFonts.body(size: 13, color: Neon.muted, height: 1.45),
-        ),
+        Text(switch ((measurable, monthly)) {
+          (true, true) => l10n.goalTargetMonth(count: goalDays),
+          (true, false) => l10n.goalTargetWeek(count: goalDays),
+          (false, true) => l10n.goalTickMonth(count: goalDays),
+          (false, false) => l10n.goalTickWeek(count: goalDays),
+        }, style: AppFonts.body(size: 13, color: Neon.muted, height: 1.45)),
       ],
     ];
   }
@@ -660,20 +667,20 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
   // ---- Step 4: category and reminder ----------------------------------
 
   List<Widget> _stepSchedule() {
+    final l10n = context.l10n;
     final accent = Theme.of(context).colorScheme.primary;
     final cats = [...defaultCategories, ..._customCategories];
-    const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     return [
-      _title('Where does it fit?'),
+      _title(l10n.whereFits),
       Labeled(
-        label: 'CATEGORY',
+        label: l10n.categoryHeader,
         child: Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             for (final c in cats)
               NeonChip(
-                label: c,
+                label: l10n.category(c),
                 selected: c == _category,
                 onTap: () =>
                     setState(() => _category = c == _category ? '' : c),
@@ -685,13 +692,13 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
               borderColor: Neon.line3,
               color: Colors.transparent,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              semanticLabel: 'New category',
+              semanticLabel: l10n.newCategory,
               onTap: () async {
                 final v =
                     (await promptText(
                       context,
-                      title: 'New category',
-                      hint: 'e.g. Mindfulness',
+                      title: l10n.newCategory,
+                      hint: l10n.newCategoryHint,
                     ))?.trim() ??
                     '';
                 if (v.isNotEmpty) {
@@ -704,7 +711,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
               child: Center(
                 widthFactor: 1,
                 child: Text(
-                  'New category',
+                  l10n.newCategory,
                   style: AppFonts.body(weight: FontWeight.w600, color: accent),
                 ),
               ),
@@ -724,17 +731,17 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Remind me', style: AppFonts.display(size: 17)),
+                      Text(l10n.remindMe, style: AppFonts.display(size: 17)),
                       const SizedBox(height: 2),
                       Text(
-                        'A nudge at the time you choose',
+                        l10n.remindMeBody,
                         style: AppFonts.body(size: 13, color: Neon.muted),
                       ),
                     ],
                   ),
                 ),
                 NeonSwitch(
-                  label: 'Reminder',
+                  label: l10n.reminder,
                   value: _reminder,
                   onChanged: (v) {
                     setState(() => _reminder = v);
@@ -749,8 +756,7 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
                 height: 64,
                 radius: 16,
                 color: Neon.surface2,
-                semanticLabel:
-                    'Reminder time, ${_time.format(context)}. Change',
+                semanticLabel: l10n.reminderTime(time: _time.format(context)),
                 onTap: () async {
                   final t = await showTimePicker(
                     context: context,
@@ -780,11 +786,11 @@ class _NewHabitFlowState extends State<NewHabitFlow> {
                             : Neon.surface2,
                         borderColor: _days[i] ? accent : Neon.line,
                         selected: _days[i],
-                        semanticLabel: weekdayNames[i],
+                        semanticLabel: l10n.weekday(i + 1),
                         onTap: () => setState(() => _days[i] = !_days[i]),
                         child: Center(
                           child: Text(
-                            letters[i],
+                            l10n.weekdayLetter(i + 1),
                             style: AppFonts.body(
                               weight: FontWeight.w600,
                               color: _days[i] ? accent : Neon.muted,

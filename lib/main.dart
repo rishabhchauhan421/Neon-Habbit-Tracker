@@ -6,6 +6,7 @@ import 'backup/backup_services.dart';
 import 'backup/cloud_backup_service.dart';
 import 'data/habit_repository.dart';
 import 'domain/app_settings.dart';
+import 'l10n/l10n.dart';
 import 'reminders/reminder_scheduler.dart';
 import 'screens/backup_scheduler.dart';
 import 'screens/home_shell.dart';
@@ -95,14 +96,21 @@ class NeonHabitApp extends StatelessWidget {
           )..start(),
         ),
       ],
-      child: BlocSelector<SettingsCubit, AppSettings, Color>(
-        selector: (s) => s.accent,
-        builder: (context, accent) => MaterialApp(
+      child: BlocSelector<SettingsCubit, AppSettings, (Color, String?)>(
+        selector: (s) => (s.accent, s.language),
+        builder: (context, look) => MaterialApp(
           title: 'Neon Habit Tracker',
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(accent),
-          darkTheme: buildTheme(accent),
+          theme: buildTheme(look.$1),
+          darkTheme: buildTheme(look.$1),
           themeMode: ThemeMode.dark,
+          locale: look.$2 == null ? null : Locale(look.$2!),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          builder: (context, child) {
+            AppFonts.useLanguage(Localizations.localeOf(context).languageCode);
+            return child!;
+          },
           home: UpdateWatcher(
             child: ReminderWatcher(
               child: BackupScheduler(

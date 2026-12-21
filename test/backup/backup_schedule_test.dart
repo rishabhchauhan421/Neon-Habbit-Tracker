@@ -54,46 +54,9 @@ void main() {
     expect(BackupFrequency.fromName('hourly'), BackupFrequency.off);
   });
 
-  test('labels and intervals', () {
-    expect(BackupFrequency.values.map((f) => f.label), [
-      'Off',
-      'Daily',
-      'Weekly',
-    ]);
+  test('intervals', () {
     expect(BackupFrequency.off.interval, isNull);
     expect(BackupFrequency.daily.interval, const Duration(days: 1));
     expect(BackupFrequency.weekly.interval, const Duration(days: 7));
-  });
-
-  group('backupTimeLabel', () {
-    test('today and yesterday', () {
-      expect(
-        backupTimeLabel(DateTime(2026, 11, 28, 9, 5), now),
-        'Today, 9:05 AM',
-      );
-      expect(
-        backupTimeLabel(DateTime(2026, 11, 27, 18, 30), now),
-        'Yesterday, 6:30 PM',
-      );
-    });
-
-    test('noon and midnight', () {
-      expect(
-        backupTimeLabel(DateTime(2026, 11, 28, 12), now),
-        'Today, 12:00 PM',
-      );
-      expect(backupTimeLabel(DateTime(2026, 11, 28), now), 'Today, 12:00 AM');
-    });
-
-    test('older dates, with the year only when it differs', () {
-      expect(
-        backupTimeLabel(DateTime(2026, 11, 21, 8), now),
-        '21 Nov, 8:00 AM',
-      );
-      expect(
-        backupTimeLabel(DateTime(2025, 12, 31, 23, 59), now),
-        '31 Dec 2025, 11:59 PM',
-      );
-    });
   });
 }

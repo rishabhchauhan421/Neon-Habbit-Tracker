@@ -37,13 +37,6 @@ class HabitStats {
     return f.isAfter(today) ? today : f;
   }
 
-  /// "day", "week" or "month": what a streak counts.
-  String get streakUnit => switch (habit.goal) {
-    GoalKind.daily => 'day',
-    GoalKind.weekly => 'week',
-    GoalKind.monthly => 'month',
-  };
-
   // ---- Periods (weekly and monthly goals) -------------------------------
 
   /// First day of the period holding [d].
@@ -241,6 +234,3 @@ class HabitStats {
     });
   }
 }
-
-/// "1 day", "3 weeks".
-String plural(int n, String unit) => '$n $unit${n == 1 ? '' : 's'}';

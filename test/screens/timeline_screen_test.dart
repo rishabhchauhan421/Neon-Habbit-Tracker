@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Offset, TextField;
+import 'package:neon_habit_tracker/l10n/l10n.dart';
 import 'package:neon_habit_tracker/logic/dates.dart';
 import 'package:neon_habit_tracker/models/habit.dart';
 import 'package:neon_habit_tracker/screens/timeline_screen.dart';
@@ -15,7 +16,7 @@ Future<void> openTimelineFor(WidgetTester tester, String name) async {
 }
 
 Finder dayCell(DateTime d, String state) =>
-    label('${d.day} ${monthNames[d.month - 1]} ${d.year}, $state');
+    label('${en.longDateYear(d)}, $state');
 
 Future<void> tapDay(WidgetTester tester, DateTime d, String state) async {
   final f = dayCell(d, state);

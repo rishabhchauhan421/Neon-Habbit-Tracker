@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../logic/dates.dart';
 import '../logic/stats.dart';
 import '../models/habit.dart';
@@ -29,6 +30,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final habitsState = context.watch<HabitsCubit>().state;
     final settings = context.watch<SettingsCubit>().state;
     final today = context.read<AppClock>().today;
@@ -40,12 +42,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('INSIGHTS', style: AppFonts.label()),
+              Text(l10n.insightsHeader, style: AppFonts.label()),
               const SizedBox(height: 4),
-              Text('Nothing to show yet', style: AppFonts.display(size: 30)),
+              Text(l10n.insightsEmpty, style: AppFonts.display(size: 30)),
               const SizedBox(height: 8),
               Text(
-                'Streaks, trends and your best days appear once you track a habit.',
+                l10n.insightsEmptyBody,
                 style: AppFonts.body(color: Neon.muted, height: 1.45),
               ),
             ],
@@ -61,7 +63,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final stats = settings.stats(h, today);
     final streak = stats.currentStreak;
     final since = stats.currentStreakStart;
-    final unit = stats.streakUnit;
 
     return SafeArea(
       bottom: false,
@@ -75,7 +76,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('INSIGHTS', style: AppFonts.label()),
+                    Text(l10n.insightsHeader, style: AppFonts.label()),
                     const SizedBox(height: 4),
                     Text(
                       h.name,
@@ -92,13 +93,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
               ),
               CircleIconButton(
                 icon: Icons.timeline_rounded,
-                label: 'Open timeline',
+                label: l10n.openTimeline,
                 onTap: () => openTimeline(context, h),
               ),
               const SizedBox(width: 8),
               CircleIconButton(
                 icon: Icons.more_horiz_rounded,
-                label: 'Habit options',
+                label: l10n.habitOptions,
                 onTap: () => showHabitOptions(context, h, day: today),
               ),
             ],
@@ -138,7 +139,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  '$unit\nstreak',
+                  switch (h.goal) {
+                    GoalKind.daily => l10n.streakUnitDay,
+                    GoalKind.weekly => l10n.streakUnitWeek,
+                    GoalKind.monthly => l10n.streakUnitMonth,
+                  },
                   style: AppFonts.display(
                     size: 15,
                     weight: FontWeight.w600,
@@ -151,11 +156,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      _kv('Best streak', plural(stats.bestStreak, unit)),
+                      _kv(
+                        l10n.bestStreak,
+                        l10n.streakLength(stats.bestStreak, h.goal),
+                      ),
                       const SizedBox(height: 12),
                       _kv(
-                        'Running since',
-                        since == null ? '–' : shortDate(since),
+                        l10n.runningSince,
+                        since == null ? '–' : l10n.shortDate(since),
                       ),
                     ],
                   ),
@@ -169,16 +177,16 @@ class _InsightsScreenState extends State<InsightsScreen> {
               Expanded(
                 child: _tile(
                   '${(stats.completionRate * 100).round()}%',
-                  'Completion',
+                  l10n.completion,
                   c,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _tile('${stats.doneThisMonth}', 'This month', null),
+                child: _tile('${stats.doneThisMonth}', l10n.thisMonth, null),
               ),
               const SizedBox(width: 10),
-              Expanded(child: _tile('${stats.totalDone}', 'All time', null)),
+              Expanded(child: _tile('${stats.totalDone}', l10n.allTime, null)),
             ],
           ),
           const SizedBox(height: 16),
@@ -188,53 +196,74 @@ class _InsightsScreenState extends State<InsightsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                // The ranges drop below a long title.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 10,
                   children: [
-                    Expanded(
-                      child: Text(
-                        'Completion trend',
-                        style: AppFonts.display(size: 17),
+                    Text(
+                      l10n.completionTrend,
+                      style: AppFonts.display(size: 17),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 4,
+                        children: [
+                          for (final r in const [7, 30, 90])
+                            NeonChip(
+                              height: 32,
+                              label: l10n.rangeDays(count: r),
+                              color: c,
+                              selected: _range == r,
+                              onTap: () => setState(() => _range = r),
+                            ),
+                        ],
                       ),
                     ),
-                    for (final r in const [7, 30, 90]) ...[
-                      const SizedBox(width: 4),
-                      NeonChip(
-                        height: 32,
-                        label: '${r}d',
-                        color: c,
-                        selected: _range == r,
-                        onTap: () => setState(() => _range = r),
-                      ),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 16),
-                Semantics(
-                  label: 'Completion trend over the last $_range days',
-                  child: SizedBox(
-                    height: 130,
-                    child: CustomPaint(
-                      painter: _TrendPainter(stats.trend(_range), c),
-                    ),
+                // Time runs left to right here in every language.
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        label: l10n.trendLabel(count: _range),
+                        child: SizedBox(
+                          height: 130,
+                          child: CustomPaint(
+                            painter: _TrendPainter(stats.trend(_range), c),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            l10n.shortDate(addDays(today, -(_range - 1))),
+                            style: AppFonts.body(size: 11, color: Neon.muted),
+                          ),
+                          Text(
+                            l10n.shortDate(
+                              addDays(today, -((_range - 1) ~/ 2)),
+                            ),
+                            style: AppFonts.body(size: 11, color: Neon.muted),
+                          ),
+                          Text(
+                            l10n.today,
+                            style: AppFonts.body(size: 11, color: Neon.muted),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      shortDate(addDays(today, -(_range - 1))),
-                      style: AppFonts.body(size: 11, color: Neon.muted),
-                    ),
-                    Text(
-                      shortDate(addDays(today, -((_range - 1) ~/ 2))),
-                      style: AppFonts.body(size: 11, color: Neon.muted),
-                    ),
-                    Text(
-                      'Today',
-                      style: AppFonts.body(size: 11, color: Neon.muted),
-                    ),
-                  ],
                 ),
               ],
             ),
@@ -253,13 +282,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
     children: [
       Text(
         k,
-        textAlign: TextAlign.right,
+        textAlign: TextAlign.end,
         style: AppFonts.body(size: 12, color: Neon.muted),
       ),
       const SizedBox(height: 2),
       Text(
         v,
-        textAlign: TextAlign.right,
+        textAlign: TextAlign.end,
         style: AppFonts.display(size: 17, weight: FontWeight.w600),
       ),
     ],
@@ -301,11 +330,18 @@ class _Heatmap extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Last 20 weeks', style: AppFonts.display(size: 17)),
+                child: Text(
+                  context.l10n.last20Weeks,
+                  style: AppFonts.display(size: 17),
+                ),
               ),
-              Text(
-                'Tap a day to edit',
-                style: AppFonts.body(size: 12, color: Neon.muted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  context.l10n.tapDayToEdit,
+                  textAlign: TextAlign.end,
+                  style: AppFonts.body(size: 12, color: Neon.muted),
+                ),
               ),
             ],
           ),
@@ -319,11 +355,19 @@ class _Heatmap extends StatelessWidget {
                       final d = addDays(start, 7 * w);
                       final prev = addDays(d, -7);
                       final show = w == 0 || prev.month != d.month;
-                      return Text(
-                        show && w < _weeks - 1 ? shortMonth(d.month) : '',
-                        softWrap: false,
-                        overflow: TextOverflow.visible,
-                        style: AppFonts.body(size: 11, color: Neon.muted),
+                      // Wider than its column: runs on over the next ones.
+                      return SizedBox(
+                        height: MediaQuery.textScalerOf(context).scale(18),
+                        child: OverflowBox(
+                          maxWidth: double.infinity,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            show && w < _weeks - 1
+                                ? context.l10n.monthShort(d)
+                                : '',
+                            style: AppFonts.body(size: 11, color: Neon.muted),
+                          ),
+                        ),
                       );
                     },
                   ),
@@ -332,7 +376,7 @@ class _Heatmap extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Semantics(
-            label: 'Completion heatmap for the last 20 weeks',
+            label: context.l10n.heatmapLabel,
             child: Row(
               children: [
                 for (var w = 0; w < _weeks; w++) ...[
@@ -470,10 +514,9 @@ class _BestDays extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final rates = stats.weekdayRates;
-    final names = monday
-        ? weekdayNames
-        : [weekdayNames[6], ...weekdayNames.sublist(0, 6)];
+    final days = [for (var i = 0; i < 7; i++) (i + (monday ? 0 : 6)) % 7 + 1];
     var top = 0;
     for (var i = 1; i < 7; i++) {
       if (rates[i] > rates[top]) top = i;
@@ -485,10 +528,10 @@ class _BestDays extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Best days', style: AppFonts.display(size: 17)),
+                child: Text(l10n.bestDays, style: AppFonts.display(size: 17)),
               ),
               Text(
-                '${names[top]} wins',
+                l10n.bestDayWins(weekday: l10n.weekday(days[top])),
                 style: AppFonts.body(size: 12, color: color),
               ),
             ],
@@ -503,7 +546,10 @@ class _BestDays extends StatelessWidget {
                   if (i > 0) const SizedBox(width: 8),
                   Expanded(
                     child: Semantics(
-                      label: '${names[i]}, ${(rates[i] * 100).round()} percent',
+                      label: l10n.percentLabel(
+                        weekday: l10n.weekday(days[i]),
+                        percent: (rates[i] * 100).round(),
+                      ),
                       excludeSemantics: true,
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
@@ -529,7 +575,7 @@ class _BestDays extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            names[i][0],
+                            l10n.weekdayLetter(days[i]),
                             style: AppFonts.body(
                               size: 12,
                               weight: FontWeight.w600,
@@ -558,6 +604,7 @@ class _StreakHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final runs = stats.runs;
     final current = stats.currentStreak > 0 && runs.isNotEmpty
         ? runs.last
@@ -565,20 +612,20 @@ class _StreakHistory extends StatelessWidget {
     final top = [...runs]..sort((a, b) => b.length.compareTo(a.length));
     final shown = top.take(5).toList();
     final best = shown.isEmpty ? 1 : shown.first.length;
-    final unit = switch (stats.streakUnit) {
-      'week' => 'w',
-      'month' => 'mo',
-      _ => 'd',
+    String length(int n) => switch (stats.habit.goal) {
+      GoalKind.daily => l10n.shortDays(count: n),
+      GoalKind.weekly => l10n.shortWeeks(count: n),
+      GoalKind.monthly => l10n.shortMonths(count: n),
     };
     return NeonCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Streak history', style: AppFonts.display(size: 17)),
+          Text(l10n.streakHistory, style: AppFonts.display(size: 17)),
           const SizedBox(height: 14),
           if (shown.isEmpty)
             Text(
-              'No streaks yet. One day is all it takes to start.',
+              l10n.noStreaks,
               style: AppFonts.body(size: 13, color: Neon.muted),
             ),
           for (final r in shown) ...[
@@ -588,8 +635,8 @@ class _StreakHistory extends StatelessWidget {
                   width: 120,
                   child: Text(
                     identical(r, current)
-                        ? '${shortDate(r.start)} – today'
-                        : '${shortDate(r.start)} – ${shortDate(r.end)}',
+                        ? l10n.sinceToday(date: l10n.shortDate(r.start))
+                        : '${l10n.shortDate(r.start)} – ${l10n.shortDate(r.end)}',
                     style: AppFonts.body(size: 12, color: Neon.muted),
                   ),
                 ),
@@ -607,10 +654,13 @@ class _StreakHistory extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 44,
+                  width: 48,
                   child: Text(
-                    '${r.length}$unit',
-                    textAlign: TextAlign.right,
+                    length(r.length),
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                    textAlign: TextAlign.end,
                     style: AppFonts.display(
                       size: 14,
                       weight: FontWeight.w600,

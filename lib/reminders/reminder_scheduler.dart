@@ -8,6 +8,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../l10n/l10n.dart';
 import 'reminder_plan.dart';
 
 /// What the phone lets reminders do.
@@ -45,7 +46,8 @@ abstract class ReminderScheduler {
 
   /// Loads the time zone database and the device's time zone. Safe to call
   /// again, for example when the app resumes after a time zone change.
-  Future<void> init();
+  /// [l10n] names the notification channel in Android's settings.
+  Future<void> init(AppLocalizations l10n);
 
   Future<ReminderPermissions> check();
 
@@ -77,7 +79,7 @@ class UnsupportedReminderScheduler implements ReminderScheduler {
   int get maxPending => 0;
 
   @override
-  Future<void> init() async {}
+  Future<void> init(AppLocalizations l10n) async {}
 
   @override
   Future<ReminderPermissions> check() async => _none;
@@ -117,9 +119,9 @@ class LocalReminderScheduler implements ReminderScheduler {
       (await FlutterTimezone.getLocalTimezone()).identifier;
 
   static const channelId = 'habit_reminders';
-  static const channelName = 'Habit reminders';
 
   bool _initialized = false;
+  AppLocalizations? _channelText;
   bool _tzLoaded = false;
   String? _zone;
 
@@ -144,7 +146,7 @@ class LocalReminderScheduler implements ReminderScheduler {
   int get maxPending => _isAndroid ? 400 : 64;
 
   @override
-  Future<void> init() async {
+  Future<void> init(AppLocalizations l10n) async {
     if (!_tzLoaded) {
       tzdata.initializeTimeZones();
       _tzLoaded = true;
@@ -156,7 +158,21 @@ class LocalReminderScheduler implements ReminderScheduler {
       if (_zone != null) _scheduled = null;
       _zone = zone;
     }
-    if (_initialized) return;
+    if (!_initialized) await _initialize();
+    if (_channelText?.localeName == l10n.localeName) return;
+    // Creating a channel that exists only renames it.
+    await _android?.createNotificationChannel(
+      AndroidNotificationChannel(
+        channelId,
+        l10n.channelName,
+        description: l10n.channelDescription,
+        importance: Importance.high,
+      ),
+    );
+    _channelText = l10n;
+  }
+
+  Future<void> _initialize() async {
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('ic_stat_reminder'),
@@ -166,14 +182,6 @@ class LocalReminderScheduler implements ReminderScheduler {
           requestBadgePermission: false,
           requestSoundPermission: false,
         ),
-      ),
-    );
-    await _android?.createNotificationChannel(
-      const AndroidNotificationChannel(
-        channelId,
-        channelName,
-        description: 'A nudge at the time you set for each habit',
-        importance: Importance.high,
       ),
     );
     _initialized = true;
@@ -299,18 +307,18 @@ class LocalReminderScheduler implements ReminderScheduler {
         androidScheduleMode: exact
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             channelId,
-            channelName,
-            channelDescription: 'A nudge at the time you set for each habit',
+            _channelText?.channelName ?? channelId,
+            channelDescription: _channelText?.channelDescription,
             importance: Importance.high,
             priority: Priority.high,
             category: AndroidNotificationCategory.reminder,
-            color: Color(0xFFC6FF3D),
+            color: const Color(0xFFC6FF3D),
             icon: 'ic_stat_reminder',
           ),
-          iOS: DarwinNotificationDetails(
+          iOS: const DarwinNotificationDetails(
             presentAlert: true,
             presentBanner: true,
             presentList: true,

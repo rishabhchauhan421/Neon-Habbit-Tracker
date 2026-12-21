@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/app_settings.dart';
+import '../l10n/l10n.dart';
 import '../logic/dates.dart';
 import '../state/app_clock.dart';
 import '../state/habits_cubit.dart';
@@ -118,7 +119,7 @@ class _DaySliderState extends State<DaySlider> {
         return SizedBox(
           height: DaySlider.cellHeight + DaySlider.glowRoom * 2,
           child: Semantics(
-            label: 'Days',
+            label: context.l10n.days,
             explicitChildNodes: true,
             child: ListView.builder(
               key: const ValueKey('day-slider'),
@@ -133,9 +134,11 @@ class _DaySliderState extends State<DaySlider> {
               itemBuilder: (context, i) {
                 final d = addDays(last, -i);
                 return Padding(
-                  // The gap sits on the cell's left; the right edge stays
+                  // The gap sits before the cell; the far edge stays
                   // flush with the page.
-                  padding: const EdgeInsets.only(left: DaySlider.gap),
+                  padding: const EdgeInsetsDirectional.only(
+                    start: DaySlider.gap,
+                  ),
                   child: _DayCell(
                     day: d,
                     today: today,
@@ -176,6 +179,7 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final d = day;
     final future = d.isAfter(today);
     final on = selected;
@@ -193,7 +197,6 @@ class _DayCell extends StatelessWidget {
         : future
         ? Neon.muted
         : Neon.text;
-    final year = d.year == today.year ? '' : ' ${d.year}';
     return NeonBox(
       height: DaySlider.cellHeight,
       radius: 16,
@@ -202,15 +205,19 @@ class _DayCell extends StatelessWidget {
       glow: on ? neonGlow(accent, alpha: 0.45) : null,
       onTap: future ? null : onTap,
       selected: on,
-      semanticLabel:
-          '${weekdayNames[d.weekday - 1]} ${d.day} ${monthNames[d.month - 1]}$year',
+      semanticLabel: d.year == today.year
+          ? l10n.fullDate(d)
+          : l10n.fullDateYear(d),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             firstOfMonth
-                ? shortMonth(d.month).toUpperCase()
-                : weekdayNames[d.weekday - 1][0],
+                ? l10n.upper(l10n.monthShort(d))
+                : l10n.weekdayLetter(d.weekday),
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.visible,
             style: AppFonts.body(
               size: firstOfMonth ? 9 : 11,
               weight: FontWeight.w600,

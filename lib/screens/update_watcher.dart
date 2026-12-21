@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../state/update_cubit.dart';
 import '../theme.dart';
 import '../updates/app_updater.dart';
@@ -64,13 +65,9 @@ class _UpdateWatcherState extends State<UpdateWatcher> {
         listenWhen: (a, b) =>
             a.status == UpdateStatus.downloading &&
             b.status == UpdateStatus.failed,
-        listener: (context, _) => ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'The update didn\'t finish. You can try again in Settings.',
-            ),
-          ),
-        ),
+        listener: (context, _) => ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.updateFailedSnack))),
       ),
     ],
     child: widget.child,
@@ -89,27 +86,26 @@ class UpdateDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final accent = Theme.of(context).colorScheme.primary;
     final version = update.version;
     final (title, message, action) = switch (this) {
       _ when restart => (
-        'Update ready',
-        'The new version of Neon has downloaded. Restart to finish '
-            'installing it. Your habits stay just as they are.',
-        'Restart now',
+        l10n.updateReadyTitle,
+        l10n.updateReadyBody,
+        l10n.restartNow,
       ),
       _ when update.critical => (
-        'Update needed',
-        'This version of Neon needs an important fix. Update to keep '
-            'tracking your habits. Your habits stay just as they are.',
-        'Update',
+        l10n.updateNeededTitle,
+        l10n.updateNeededBody,
+        l10n.update,
       ),
       _ => (
-        'New version available',
-        '${version == null ? 'A new version of Neon' : 'Neon $version'} is '
-            'out with fixes and improvements. Update now, or keep going and '
-            'update later.',
-        'Update',
+        l10n.newVersionTitle,
+        version == null
+            ? l10n.newVersionBody
+            : l10n.newVersionNamedBody(version: version),
+        l10n.update,
       ),
     };
     return PopScope(
@@ -168,7 +164,7 @@ class UpdateDialog extends StatelessWidget {
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(false),
                   child: Text(
-                    'Later',
+                    l10n.later,
                     style: AppFonts.body(
                       size: 15,
                       weight: FontWeight.w500,

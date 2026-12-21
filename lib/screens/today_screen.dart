@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../logic/dates.dart';
 import '../models/habit.dart';
 import '../domain/app_settings.dart';
@@ -14,7 +15,9 @@ import 'day_slider.dart';
 import 'habit_actions.dart';
 import 'quick_log_sheet.dart';
 
-const _quitting = 'Quitting';
+/// Filters that aren't a saved category. Never shown as they are.
+const _all = '\u0000all';
+const _quitting = '\u0000quitting';
 
 class TodayScreen extends StatefulWidget {
   const TodayScreen({
@@ -38,11 +41,11 @@ class TodayScreen extends StatefulWidget {
 
 class _TodayScreenState extends State<TodayScreen> {
   DateTime? _day;
-  String _filter = 'All';
+  String _filter = _all;
   bool _showDone = true;
 
   bool _matches(Habit h) => switch (_filter) {
-    'All' => true,
+    _all => true,
     _quitting => h.isQuit,
     _ => h.category == _filter,
   };
@@ -134,11 +137,12 @@ class _TodayScreenState extends State<TodayScreen> {
         doneBefore < total &&
         cubit.state.doneCount(day) == total &&
         sameDay(day, today);
+    final l10n = context.l10n;
     final message = allDone
-        ? 'All done. Every streak is safe tonight.'
+        ? l10n.allDone
         : after.isMonthDoneOn(day) && !before.isMonthDoneOn(day)
-        ? describeMonthDone(after, day)
-        : describeLog(after, day, isToday: sameDay(day, today));
+        ? describeMonthDone(l10n, after, day)
+        : describeLog(l10n, after, day, isToday: sameDay(day, today));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -148,7 +152,7 @@ class _TodayScreenState extends State<TodayScreen> {
           // A bar with an action stays up forever unless told otherwise.
           persist: keepActionBar(context),
           action: SnackBarAction(
-            label: 'Undo',
+            label: l10n.undo,
             onPressed: () {
               cubit.setValue(before.id, day, prevValue, note: prevNote);
               HapticFeedback.selectionClick();
@@ -160,6 +164,7 @@ class _TodayScreenState extends State<TodayScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final habitsState = context.watch<HabitsCubit>().state;
     final settings = context.watch<SettingsCubit>().state;
     final today = context.read<AppClock>().today;
@@ -167,11 +172,11 @@ class _TodayScreenState extends State<TodayScreen> {
     final day = _day ?? today;
     final active = habitsState.active;
     final filters = [
-      'All',
+      _all,
       ...habitsState.categories,
       if (active.any((h) => h.isQuit)) _quitting,
     ];
-    if (!filters.contains(_filter)) _filter = 'All';
+    if (!filters.contains(_filter)) _filter = _all;
     final shownDaily = habitsState.daily.where(_matches).toList();
     final shownMonthly = habitsState.monthly.where(_matches).toList();
     final done = habitsState.doneCount(day);
@@ -215,19 +220,21 @@ class _TodayScreenState extends State<TodayScreen> {
                   children: [
                     Text(
                       isToday
-                          ? weekdayNames[day.weekday - 1].toUpperCase()
-                          : '${weekdayNames[day.weekday - 1].toUpperCase()} · EDITING',
+                          ? l10n.upper(l10n.weekday(day.weekday))
+                          : l10n.editingDay(
+                              weekday: l10n.upper(l10n.weekday(day.weekday)),
+                            ),
                       style: AppFonts.label(),
                     ),
                     const SizedBox(height: 4),
                     // Keeps "26 November" on one line next to the Today button.
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: Text(
                         day.year == today.year
-                            ? '${day.day} ${monthNames[day.month - 1]}'
-                            : '${day.day} ${shortMonth(day.month)} ${day.year}',
+                            ? l10n.longDate(day)
+                            : l10n.shortDateYear(day),
                         style: AppFonts.display(
                           size: 30,
                           height: 1,
@@ -244,13 +251,13 @@ class _TodayScreenState extends State<TodayScreen> {
                   radius: 22,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   borderColor: accent,
-                  semanticLabel: 'Back to today',
+                  semanticLabel: l10n.backToToday,
                   onTap: () => setState(() => _day = null),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Today',
+                        l10n.today,
                         style: AppFonts.body(
                           size: 14,
                           weight: FontWeight.w600,
@@ -266,7 +273,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 height: 44,
                 radius: 22,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                semanticLabel: 'Longest active streak, ${streak.days} days',
+                semanticLabel: l10n.longestStreakLabel(count: streak.days),
                 onTap: streak.habit == null
                     ? null
                     : () => widget.onOpenInsights(streak.habit!.id),
@@ -306,7 +313,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 ProgressRing(
                   progress: total == 0 ? 0 : done / total,
                   color: accent,
-                  semanticLabel: "Today's progress ring",
+                  semanticLabel: l10n.progressRing,
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -316,25 +323,23 @@ class _TodayScreenState extends State<TodayScreen> {
                     children: [
                       Text.rich(
                         TextSpan(
-                          children: [
-                            TextSpan(
-                              text: '$done',
-                              style: TextStyle(color: accent),
-                            ),
-                            TextSpan(text: ' of $total done'),
-                          ],
+                          children: _highlight(
+                            l10n.doneOfTotal(done: done, total: total),
+                            '$done',
+                            accent,
+                          ),
                         ),
                         style: AppFonts.display(size: 22, letterSpacing: -0.2),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         onlyMonthly
-                            ? 'Monthly goals count toward the month, below.'
+                            ? l10n.onlyMonthlyHint
                             : total == 0
-                            ? 'Add a habit to get started.'
+                            ? l10n.addHabitHint
                             : left == 0
-                            ? 'All done. Every streak is safe tonight.'
-                            : '$left ${left == 1 ? 'habit' : 'habits'} left to keep your streaks lit.',
+                            ? l10n.allDone
+                            : l10n.habitsLeft(count: left),
                         style: AppFonts.body(size: 13, color: Neon.muted),
                       ),
                     ],
@@ -353,7 +358,11 @@ class _TodayScreenState extends State<TodayScreen> {
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, i) => NeonChip(
                   height: 36,
-                  label: filters[i],
+                  label: switch (filters[i]) {
+                    _all => l10n.filterAll,
+                    _quitting => l10n.filterQuitting,
+                    final saved => l10n.category(saved),
+                  },
                   selected: filters[i] == _filter,
                   onTap: () => setState(() => _filter = filters[i]),
                 ),
@@ -387,13 +396,13 @@ class _TodayScreenState extends State<TodayScreen> {
               Semantics(
                 header: true,
                 child: Text(
-                  'THIS MONTH · ${monthNames[day.month - 1].toUpperCase()}',
+                  l10n.thisMonthHeader(month: l10n.upper(l10n.month(day))),
                   style: AppFonts.label(),
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                "Monthly goals don't count toward today's progress.",
+                l10n.monthlyNotToday,
                 style: AppFonts.body(size: 12, color: Neon.muted),
               ),
               const SizedBox(height: 10),
@@ -426,6 +435,7 @@ class _HabitTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final settings = context.watch<SettingsCubit>().state;
     final today = context.read<AppClock>().today;
     final h = habit;
@@ -437,20 +447,18 @@ class _HabitTile extends StatelessWidget {
     final streak = stats.currentStreak;
     final String meta;
     if (monthDone) {
-      meta = monthDoneMeta(h, day);
+      meta = monthDoneMeta(l10n, h, day);
     } else if (h.isMeasurable) {
-      meta = h.target == null
-          ? '${fmtNum(v)} ${h.unit}'
-          : '${fmtNum(v)} / ${fmtNum(h.target!)} ${h.unit}';
+      meta = l10n.progress(v, h.target, h.unit);
     } else if (h.isPeriodic) {
       final p = stats.periodProgress(day);
-      meta = '${p.done} of ${p.goal} this ${h.isMonthly ? 'month' : 'week'}';
+      meta = h.isMonthly
+          ? l10n.goalThisMonth(done: p.done, goal: p.goal)
+          : l10n.goalThisWeek(done: p.done, goal: p.goal);
     } else if (h.isQuit) {
-      meta = streak == 0
-          ? 'Quitting · start today'
-          : 'Quitting · day $streak clean';
+      meta = streak == 0 ? l10n.quittingStart : l10n.quittingDay(count: streak);
     } else {
-      meta = streak == 0 ? 'Start a streak today' : '$streak-day streak';
+      meta = streak == 0 ? l10n.startStreak : l10n.dayStreak(count: streak);
     }
 
     final IconData btnIcon = h.isMeasurable && !done
@@ -464,17 +472,19 @@ class _HabitTile extends StatelessWidget {
         : (h.isMeasurable ? c.withValues(alpha: 0.5) : Neon.line3);
     final btnFg = done ? Neon.bg : (h.isMeasurable ? c : Neon.muted);
     final actLabel = monthDone && !h.isDoneOn(day)
-        ? '${h.name} is done for ${monthNames[day.month - 1]}'
+        ? l10n.doneForMonthLabel(habit: h.name, month: l10n.month(day))
         : h.isMeasurable
-        ? 'Add ${fmtNum(h.step)} ${h.unit} to ${h.name}'
-        : 'Mark ${h.name}${done ? ' not done' : ' done'}';
+        ? l10n.addAmountTo(amount: l10n.amount(h.step, h.unit), habit: h.name)
+        : done
+        ? l10n.markHabitNotDone(habit: h.name)
+        : l10n.markHabitDone(habit: h.name);
 
     // Only the circle on the right logs (tick, or add a step), so a stray tap
     // never changes a day. Tapping anywhere else on the row opens the habit's
     // insights; long-press opens the quick-log sheet or the options.
     return Semantics(
-      onTapHint: 'Open insights',
-      onLongPressHint: h.isMeasurable ? 'Log an amount' : 'Habit options',
+      onTapHint: l10n.openInsights,
+      onLongPressHint: h.isMeasurable ? l10n.logAmount : l10n.habitOptions,
       child: NeonBox(
         height: 64,
         radius: 18,
@@ -560,7 +570,10 @@ class _DoneHeader extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text('DONE · $count', style: AppFonts.label()),
+            child: Text(
+              context.l10n.doneHeader(count: count),
+              style: AppFonts.label(),
+            ),
           ),
         ),
         TextButton.icon(
@@ -570,7 +583,7 @@ class _DoneHeader extends StatelessWidget {
             shown ? Icons.expand_less_rounded : Icons.expand_more_rounded,
             size: 18,
           ),
-          label: Text(shown ? 'Hide' : 'Show'),
+          label: Text(shown ? context.l10n.hide : context.l10n.show),
           style: TextButton.styleFrom(foregroundColor: Neon.muted),
         ),
       ],
@@ -580,22 +593,48 @@ class _DoneHeader extends StatelessWidget {
 
 /// "Done for December · logged 3 Dec" under a monthly goal whose month is
 /// met, on every day of that month.
-String monthDoneMeta(Habit h, DateTime day) {
+String monthDoneMeta(AppLocalizations l10n, Habit h, DateTime day) {
   final days = h.doneDaysInMonth(day);
-  final month = monthNames[day.month - 1];
+  final month = l10n.month(day);
   return days.length == 1
-      ? 'Done for $month · logged ${shortDate(days.first)}'
-      : 'Done for $month · ${days.length} of ${h.monthlyDays} days';
+      ? l10n.monthMetaLogged(month: month, date: l10n.shortDate(days.first))
+      : l10n.monthMetaDays(
+          month: month,
+          done: days.length,
+          goal: h.monthlyDays,
+        );
+}
+
+/// [text] with the first [part] in [color].
+List<TextSpan> _highlight(String text, String part, Color color) {
+  final at = text.indexOf(part);
+  if (at < 0) return [TextSpan(text: text)];
+  return [
+    TextSpan(text: text.substring(0, at)),
+    TextSpan(
+      text: part,
+      style: TextStyle(color: color),
+    ),
+    TextSpan(text: text.substring(at + part.length)),
+  ];
 }
 
 /// The snack bar text when a monthly goal's month is met.
-String describeMonthDone(Habit h, DateTime day) {
+String describeMonthDone(AppLocalizations l10n, Habit h, DateTime day) {
   final days = h.doneDaysInMonth(day);
-  final month = monthNames[day.month - 1];
-  final logged = days.length == 1
-      ? 'Logged ${shortDate(days.first)}'
-      : '${days.length} of ${h.monthlyDays} days logged';
-  return '${h.name} is done for $month. $logged.';
+  final month = l10n.month(day);
+  return days.length == 1
+      ? l10n.monthDoneLogged(
+          habit: h.name,
+          month: month,
+          date: l10n.shortDate(days.first),
+        )
+      : l10n.monthDoneDays(
+          habit: h.name,
+          month: month,
+          done: days.length,
+          goal: h.monthlyDays,
+        );
 }
 
 /// Tells the user a monthly goal already covers [day]. [onShowDay], when
@@ -612,13 +651,15 @@ void showMonthDone(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(describeMonthDone(h, day)),
+        content: Text(describeMonthDone(context.l10n, h, day)),
         duration: const Duration(seconds: 4),
         persist: keepActionBar(context),
         action: onShowDay == null
             ? null
             : SnackBarAction(
-                label: 'Show ${shortDate(h.doneDaysInMonth(day).last)}',
+                label: context.l10n.showDate(
+                  date: context.l10n.shortDate(h.doneDaysInMonth(day).last),
+                ),
                 onPressed: onShowDay,
               ),
       ),
@@ -634,24 +675,42 @@ bool keepActionBar(BuildContext context) =>
     MediaQuery.accessibleNavigationOf(context);
 
 /// The Undo bar's text for a log on [day].
-String describeLog(Habit h, DateTime day, {required bool isToday}) {
-  final when = isToday ? '' : ' for ${shortDate(day)}';
+String describeLog(
+  AppLocalizations l10n,
+  Habit h,
+  DateTime day, {
+  required bool isToday,
+}) {
+  final name = h.name;
+  final date = l10n.shortDate(day);
   if (h.isMeasurable) {
-    final v = h.valueOn(day);
-    final t = h.target;
-    final amount = t == null
-        ? '${fmtNum(v)} ${h.unit}'
-        : '${fmtNum(v)} / ${fmtNum(t)} ${h.unit}';
-    return '${h.name}: $amount$when';
+    final amount = l10n.progress(h.valueOn(day), h.target, h.unit);
+    return isToday
+        ? l10n.loggedAmount(habit: name, amount: amount)
+        : l10n.loggedAmountOn(habit: name, amount: amount, date: date);
   }
-  if (h.isQuit) {
-    return h.isDoneOn(day)
-        ? '${h.name}: clean day logged$when'
-        : '${h.name}: clean day removed$when';
-  }
-  return h.isDoneOn(day)
-      ? '${h.name} marked done$when'
-      : '${h.name} marked not done$when';
+  return switch ((quit: h.isQuit, done: h.isDoneOn(day), today: isToday)) {
+    (quit: true, done: true, today: true) => l10n.cleanLogged(habit: name),
+    (quit: true, done: true, today: false) => l10n.cleanLoggedOn(
+      habit: name,
+      date: date,
+    ),
+    (quit: true, done: false, today: true) => l10n.cleanRemoved(habit: name),
+    (quit: true, done: false, today: false) => l10n.cleanRemovedOn(
+      habit: name,
+      date: date,
+    ),
+    (quit: false, done: true, today: true) => l10n.markedDone(habit: name),
+    (quit: false, done: true, today: false) => l10n.markedDoneOn(
+      habit: name,
+      date: date,
+    ),
+    (quit: false, done: false, today: true) => l10n.markedNotDone(habit: name),
+    (quit: false, done: false, today: false) => l10n.markedNotDoneOn(
+      habit: name,
+      date: date,
+    ),
+  };
 }
 
 class _EmptyState extends StatelessWidget {
@@ -666,20 +725,19 @@ class _EmptyState extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('No habits yet', style: AppFonts.display(size: 22)),
+        Text(context.l10n.noHabits, style: AppFonts.display(size: 22)),
         const SizedBox(height: 8),
         Text(
-          'Build a routine or quit a pattern. Tick it off or log a number, '
-          'and keep the streak lit.',
+          context.l10n.noHabitsBody,
           style: AppFonts.body(size: 14, color: Neon.muted, height: 1.45),
         ),
         const SizedBox(height: 20),
-        PrimaryButton(label: 'Create a habit', onPressed: onAdd),
+        PrimaryButton(label: context.l10n.createAHabit, onPressed: onAdd),
         if (onSamples != null) ...[
           const SizedBox(height: 8),
           TextButton(
             onPressed: onSamples,
-            child: const Text('Load sample habits'),
+            child: Text(context.l10n.loadSamples),
           ),
         ],
       ],

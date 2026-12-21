@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'insights_screen.dart';
 import 'new_habit_flow.dart';
@@ -72,6 +73,7 @@ class _NeonNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final accent = Theme.of(context).colorScheme.primary;
     final bottom = MediaQuery.paddingOf(context).bottom;
     Widget item(int i, IconData icon, String label) {
@@ -92,12 +94,15 @@ class _NeonNavBar extends StatelessWidget {
               children: [
                 Icon(icon, size: 22, color: on ? accent : Neon.muted),
                 const SizedBox(height: 4),
-                Text(
-                  label,
-                  style: AppFonts.body(
-                    size: 11,
-                    weight: on ? FontWeight.w600 : FontWeight.w500,
-                    color: on ? accent : Neon.muted,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: AppFonts.body(
+                      size: 11,
+                      weight: on ? FontWeight.w600 : FontWeight.w500,
+                      color: on ? accent : Neon.muted,
+                    ),
                   ),
                 ),
               ],
@@ -117,13 +122,13 @@ class _NeonNavBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          item(0, Icons.check_circle_outline_rounded, 'Today'),
-          item(1, Icons.calendar_month_outlined, 'Week'),
+          item(0, Icons.check_circle_outline_rounded, l10n.navToday),
+          item(1, Icons.calendar_month_outlined, l10n.navWeek),
           Transform.translate(
             offset: const Offset(0, -18),
             child: Semantics(
               button: true,
-              label: 'Add a habit',
+              label: l10n.addHabit,
               excludeSemantics: true,
               child: Material(
                 color: accent,
@@ -149,8 +154,8 @@ class _NeonNavBar extends StatelessWidget {
               ),
             ),
           ),
-          item(2, Icons.bar_chart_rounded, 'Insights'),
-          item(3, Icons.tune_rounded, 'Settings'),
+          item(2, Icons.bar_chart_rounded, l10n.navInsights),
+          item(3, Icons.tune_rounded, l10n.navSettings),
         ],
       ),
     );

@@ -6,6 +6,8 @@ import 'package:neon_habit_tracker/reminders/reminder_plan.dart';
 import 'package:neon_habit_tracker/reminders/reminder_scheduler.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../helpers.dart' show en;
+
 const channel = MethodChannel('dexterous.com/flutter/local_notifications');
 
 ReminderSlot slot(
@@ -123,7 +125,7 @@ void main() {
       'init sets the zone, the icon and a high-importance channel',
       () async {
         final s = make();
-        await s.init();
+        await s.init(en);
         expect(tz.local.name, 'Asia/Kolkata');
         final init = native.named('initialize').single.arguments as Map;
         expect(init['defaultIcon'], 'ic_stat_reminder');
@@ -132,7 +134,7 @@ void main() {
         expect(ch['id'], LocalReminderScheduler.channelId);
         expect(ch['importance'], Importance.high.value);
         // A second init only re-reads the zone.
-        await s.init();
+        await s.init(en);
         expect(native.named('initialize'), hasLength(1));
         expect(s.maxPending, 400);
       },
@@ -140,7 +142,7 @@ void main() {
 
     test('an unknown zone falls back to one with the same offset', () async {
       final s = make(zone: 'Mars/Olympus');
-      await s.init();
+      await s.init(en);
       final now = DateTime.now();
       expect(
         tz.TZDateTime.from(now, tz.local).timeZoneOffset,
@@ -153,7 +155,7 @@ void main() {
         FlutterLocalNotificationsPlugin(),
         timeZone: () async => throw PlatformException(code: 'x'),
       );
-      await s.init();
+      await s.init(en);
       expect(tz.local, isNotNull);
     });
 
@@ -181,7 +183,7 @@ void main() {
 
     test('sync schedules repeating reminders in the local zone', () async {
       final s = make();
-      await s.init();
+      await s.init(en);
       await s.sync([slot(8), slot(17, weekday: 1, hour: 7)], exact: true);
       final calls = native.named('zonedSchedule').toList();
       expect(calls, hasLength(2));
@@ -205,7 +207,7 @@ void main() {
 
     test('inexact when exact alarms are not allowed', () async {
       final s = make();
-      await s.init();
+      await s.init(en);
       await s.sync([slot(8)], exact: false);
       final spec =
           (native.named('zonedSchedule').single.arguments
@@ -217,7 +219,7 @@ void main() {
     test('falls back to inexact when exact is refused mid-sync', () async {
       native.refuseExact = true;
       final s = make();
-      await s.init();
+      await s.init(en);
       await s.sync([slot(8)], exact: true);
       final modes = [
         for (final c in native.named('zonedSchedule'))
@@ -231,7 +233,7 @@ void main() {
       () async {
         native.pending = [8, 999];
         final s = make();
-        await s.init();
+        await s.init(en);
         await s.sync([slot(8), slot(16)], exact: true);
         expect(native.named('cancel').map((c) => (c.arguments as Map)['id']), [
           999,
@@ -263,7 +265,7 @@ void main() {
 
       Future<LocalReminderScheduler> scheduled({bool exact = false}) async {
         final s = make();
-        await s.init();
+        await s.init(en);
         await s.sync([slot(8)], exact: exact);
         native.calls.clear();
         return s;
@@ -301,12 +303,12 @@ void main() {
         FlutterLocalNotificationsPlugin(),
         timeZone: () async => zone,
       );
-      await s.init();
+      await s.init(en);
       await s.sync([slot(8)], exact: true);
       native.calls.clear();
 
       zone = 'Europe/London';
-      await s.init();
+      await s.init(en);
       expect(tz.local.name, 'Europe/London');
       await s.sync([slot(8)], exact: true);
       final args = native.named('zonedSchedule').single.arguments as Map;
@@ -320,7 +322,7 @@ void main() {
 
     test('asks only when asked, and keeps at most 64', () async {
       final s = make();
-      await s.init();
+      await s.init(en);
       final init = native.named('initialize').single.arguments as Map;
       expect(init['requestAlertPermission'], isFalse);
       expect(init['requestSoundPermission'], isFalse);
@@ -344,7 +346,7 @@ void main() {
 
     test('schedules with sound and banner', () async {
       final s = make();
-      await s.init();
+      await s.init(en);
       await s.sync([slot(8)], exact: true);
       final spec =
           (native.named('zonedSchedule').single.arguments

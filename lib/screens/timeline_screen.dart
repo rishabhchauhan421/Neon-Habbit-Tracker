@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/app_settings.dart';
+import '../l10n/l10n.dart';
 import '../logic/dates.dart';
 import '../logic/stats.dart';
 import '../logic/timeline.dart';
@@ -57,7 +58,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final best = reached.reduce((a, b) => a.length >= b.length ? a : b);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('${best.title} Keep it going.')));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            context.l10n.keepItGoing(milestone: context.l10n.eventTitle(best)),
+          ),
+        ),
+      );
   }
 
   Set<TimelineEvent> _streakEvents(Habit h) => {
@@ -66,15 +73,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
   };
 
   Future<void> _editNote(Habit h, DateTime day) async {
+    final l10n = context.l10n;
     final existing = h.notes[dayKey(day)] ?? '';
     final text = await promptText(
       context,
       title: existing.isEmpty
-          ? 'Note for ${shortDate(day)}'
-          : 'Edit note for ${shortDate(day)}',
-      hint: 'How did it go?',
+          ? l10n.noteFor(date: l10n.shortDate(day))
+          : l10n.editNoteFor(date: l10n.shortDate(day)),
+      hint: l10n.howDidItGo,
       initial: existing,
-      action: 'Save',
+      action: l10n.save,
     );
     if (text == null || !mounted) return;
     final latest = _cubit.state.byId(h.id) ?? h;
@@ -82,6 +90,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   Future<void> _dayOptions(Habit h, DateTime day) async {
+    final l10n = context.l10n;
     final done = h.isDoneOn(day);
     final hasNote = h.notes.containsKey(dayKey(day));
     final choice = await showModalBottomSheet<String>(
@@ -96,7 +105,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 child: Text(
-                  '${weekdayNames[day.weekday - 1]}, ${shortDate(day)} ${day.year}',
+                  l10n.dayTitle(day),
                   style: AppFonts.display(size: 20),
                 ),
               ),
@@ -104,22 +113,22 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 context,
                 'toggle',
                 done ? Icons.undo_rounded : Icons.check_rounded,
-                done ? 'Mark not done' : 'Mark done',
+                done ? l10n.markNotDone : l10n.markDone,
               ),
               if (h.isMeasurable)
-                _option(context, 'log', Icons.edit_note_rounded, 'Log a value'),
+                _option(context, 'log', Icons.edit_note_rounded, l10n.logValue),
               _option(
                 context,
                 'note',
                 Icons.sticky_note_2_outlined,
-                hasNote ? 'Edit note' : 'Add note',
+                hasNote ? l10n.editNote : l10n.addNote,
               ),
               if (hasNote)
                 _option(
                   context,
                   'clear-note',
                   Icons.delete_outline_rounded,
-                  'Remove note',
+                  l10n.removeNote,
                 ),
             ],
           ),
@@ -161,7 +170,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final settings = context.watch<SettingsCubit>().state;
     final today = context.read<AppClock>().today;
     if (h == null) {
-      return const Scaffold(body: Center(child: Text('Habit not found')));
+      return Scaffold(body: Center(child: Text(context.l10n.habitNotFound)));
     }
     final stats = settings.stats(h, today);
     final events = buildTimeline(stats);
@@ -194,7 +203,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   onTap: () => setState(() => _earlierMonths += _earlierStep),
                   child: Center(
                     child: Text(
-                      'Show earlier months',
+                      context.l10n.showEarlier,
                       style: AppFonts.display(
                         size: 15,
                         weight: FontWeight.w600,
@@ -227,7 +236,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     children: [
       CircleIconButton(
         icon: Icons.chevron_left_rounded,
-        label: 'Back',
+        label: context.l10n.back,
         onTap: () => Navigator.pop(context),
       ),
       const SizedBox(width: 12),
@@ -237,7 +246,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('TIMELINE', style: AppFonts.label()),
+            Text(context.l10n.timelineHeader, style: AppFonts.label()),
             const SizedBox(height: 2),
             Text(
               h.name,
@@ -255,7 +264,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         color: h.color.withValues(alpha: 0.12),
         borderColor: h.color.withValues(alpha: 0.5),
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        semanticLabel: 'Add note for today',
+        semanticLabel: context.l10n.addNoteToday,
         onTap: () => _editNote(h, today),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -263,7 +272,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
             Icon(Icons.add_rounded, size: 18, color: h.color),
             const SizedBox(width: 4),
             Text(
-              'Note',
+              context.l10n.note,
               style: AppFonts.display(
                 size: 14,
                 weight: FontWeight.w600,
@@ -277,7 +286,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   );
 
   Widget _summary(Habit h, HabitStats stats) {
-    final unit = stats.streakUnit;
+    final l10n = context.l10n;
     Widget tile(String value, String label, Color? c) => Expanded(
       child: NeonBox(
         radius: 18,
@@ -301,18 +310,25 @@ class _TimelineScreenState extends State<TimelineScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                tile(plural(stats.currentStreak, unit), 'Streak', h.color),
+                tile(
+                  l10n.streakLength(stats.currentStreak, h.goal),
+                  l10n.streak,
+                  h.color,
+                ),
                 const SizedBox(width: 10),
-                tile(plural(stats.bestStreak, unit), 'Best streak', null),
+                tile(
+                  l10n.streakLength(stats.bestStreak, h.goal),
+                  l10n.bestStreak,
+                  null,
+                ),
                 const SizedBox(width: 10),
-                tile('${stats.totalDone}', 'Days done', null),
+                tile('${stats.totalDone}', l10n.daysDone, null),
               ],
             ),
           ),
           const SizedBox(height: 12),
           Text(
-            'Tap a day to mark it done or undo it. '
-            'Long-press for notes${h.isMeasurable ? ' and values' : ''}.',
+            h.isMeasurable ? l10n.timelineHintValues : l10n.timelineHint,
             style: AppFonts.body(size: 12, color: Neon.muted, height: 1.4),
           ),
         ],
@@ -346,6 +362,7 @@ class _MonthSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final days = daysInMonth(month);
     final lead = weekdayIndex(month, monday: monday);
     final rows = ((lead + days) / 7).ceil();
@@ -356,7 +373,7 @@ class _MonthSection extends StatelessWidget {
     }
     final labels = [
       for (var i = 0; i < 7; i++)
-        weekdayNames[(i + (monday ? 0 : 6)) % 7].substring(0, 3),
+        l10n.weekdayShort((i + (monday ? 0 : 6)) % 7 + 1),
     ];
 
     return Padding(
@@ -368,12 +385,12 @@ class _MonthSection extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${monthNames[month.month - 1]} ${month.year}',
+                  l10n.monthYear(month),
                   style: AppFonts.display(size: 18),
                 ),
               ),
               Text(
-                '$done done',
+                l10n.monthDoneCount(count: done),
                 style: AppFonts.body(size: 13, color: Neon.muted),
               ),
             ],
@@ -389,6 +406,9 @@ class _MonthSection extends StatelessWidget {
                       Expanded(
                         child: Text(
                           l,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.visible,
                           textAlign: TextAlign.center,
                           style: AppFonts.body(size: 11, color: Neon.muted),
                         ),
@@ -458,6 +478,7 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = habit.color;
     final future = day.isAfter(today);
     final isToday = sameDay(day, today);
@@ -481,18 +502,19 @@ class _DayCell extends StatelessWidget {
         : future
         ? Neon.line3
         : Neon.text;
-    final label =
-        '${day.day} ${monthNames[day.month - 1]} ${day.year}, '
-        '${covered
-            ? 'done for ${monthNames[day.month - 1]}'
-            : future
-            ? 'upcoming'
-            : done
-            ? 'done'
-            : partial
-            ? 'partly done'
-            : 'not done'}'
-        '${hasNote ? ', has a note' : ''}';
+    final label = [
+      l10n.longDateYear(day),
+      covered
+          ? l10n.stateDoneForMonth(month: l10n.month(day))
+          : future
+          ? l10n.stateUpcoming
+          : done
+          ? l10n.stateDone
+          : partial
+          ? l10n.statePartlyDone
+          : l10n.stateNotDone,
+      if (hasNote) l10n.stateHasNote,
+    ].join(', ');
 
     return Padding(
       padding: const EdgeInsets.all(3),
@@ -573,7 +595,9 @@ class _EventRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final d = event.date;
+    final title = l10n.eventTitle(event);
     final icon = switch (event.kind) {
       TimelineEventKind.started => Icons.flag_rounded,
       TimelineEventKind.streak => Icons.local_fire_department_rounded,
@@ -622,12 +646,11 @@ class _EventRow extends StatelessWidget {
                       TextSpan(
                         children: [
                           TextSpan(
-                            text: '${shortMonth(d.month)} ${d.day}',
+                            text: l10n.eventDate(d),
                             style: AppFonts.display(size: 15),
                           ),
                           TextSpan(
-                            text:
-                                '  ${weekdayNames[d.weekday - 1].substring(0, 3)}',
+                            text: '  ${l10n.weekdayShort(d.weekday)}',
                             style: AppFonts.body(size: 13, color: Neon.muted),
                           ),
                         ],
@@ -638,7 +661,7 @@ class _EventRow extends StatelessWidget {
                   NeonBox(
                     radius: 14,
                     onTap: onTap,
-                    semanticLabel: isNote ? 'Note: ${event.title}' : null,
+                    semanticLabel: isNote ? l10n.noteLabel(note: title) : null,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 10,
@@ -654,7 +677,7 @@ class _EventRow extends StatelessWidget {
                         const SizedBox(width: 8),
                         Flexible(
                           child: Text(
-                            event.title,
+                            title,
                             style: isNote
                                 ? AppFonts.body(size: 14, height: 1.4)
                                 : AppFonts.display(
