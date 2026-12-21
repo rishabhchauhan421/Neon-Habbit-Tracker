@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../l10n/l10n.dart';
 import '../logic/dates.dart';
 import '../logic/stats.dart';
 import '../models/habit.dart';
@@ -85,10 +86,11 @@ class ReminderSlot extends Equatable {
 /// day gets one daily slot; otherwise one weekly slot per chosen day. A habit
 /// already done today skips today's nudge: its first fire moves to the next
 /// chosen day. A monthly goal already met this month stays quiet until the
-/// next month. Soonest first, cut to [limit] (iOS keeps at most 64).
+/// next month. The text is in [l10n]'s language. Soonest first, cut to [limit] (iOS keeps at most 64).
 List<ReminderSlot> planReminders(
   List<Habit> habits, {
   required DateTime now,
+  required AppLocalizations l10n,
   bool enabled = true,
   int? limit,
 }) {
@@ -106,7 +108,7 @@ List<ReminderSlot> planReminders(
     final monthMet =
         h.isMonthly && HabitStats(h, today).periodMet(startOfMonth(today));
     final base = _baseId(h.id, usedIds);
-    final body = reminderBody(h);
+    final body = reminderBody(h, l10n);
 
     final todayAt = DateTime(today.year, today.month, today.day, hour, minute);
     final lateToday =
@@ -176,15 +178,13 @@ List<ReminderSlot> planReminders(
 }
 
 /// What the reminder says under the habit's name.
-String reminderBody(Habit h) {
-  if (h.isQuit) return 'Stay on track. Check in for today.';
+String reminderBody(Habit h, AppLocalizations l10n) {
+  if (h.isQuit) return l10n.reminderQuit;
   final t = h.target;
   if (h.isMeasurable && t != null && t > 0) {
-    final amount = t == t.roundToDouble() ? t.toInt().toString() : t.toString();
-    final unit = h.unit.isEmpty ? '' : ' ${h.unit}';
-    return 'Time for $amount$unit. Tap to log it.';
+    return l10n.reminderAmount(amount: l10n.amount(t, h.unit));
   }
-  return 'Time to check in. Keep your streak going.';
+  return l10n.reminderCheckIn;
 }
 
 /// A positive 31-bit id for [habitId], with the low three bits left free for

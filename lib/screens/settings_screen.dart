@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../backup/backup_schedule.dart';
 import '../data/sample_habits.dart';
+import '../l10n/l10n.dart';
 import '../state/app_clock.dart';
 import '../state/backup_cubit.dart';
 import '../state/habits_cubit.dart';
@@ -23,6 +24,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final settings = context.watch<SettingsCubit>().state;
     final settingsCubit = context.read<SettingsCubit>();
     final habitsState = context.watch<HabitsCubit>().state;
@@ -34,16 +36,16 @@ class SettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
         children: [
           Text(
-            'Settings',
+            l10n.settings,
             style: AppFonts.display(size: 30, letterSpacing: -0.6),
           ),
           const SizedBox(height: 24),
           _Group(
-            label: 'LOOK',
+            label: l10n.lookHeader,
             children: [
-              const _Row(title: 'Theme', value: 'Neon dark'),
+              _Row(title: l10n.theme, value: l10n.themeNeonDark),
               _Row(
-                title: 'Glow color',
+                title: l10n.glowColor,
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -51,7 +53,7 @@ class SettingsScreen extends StatelessWidget {
                       if (i > 0) const SizedBox(width: 4),
                       _Swatch(
                         color: Neon.palette[i],
-                        label: Neon.paletteNames[i],
+                        label: l10n.colorName(color: Neon.paletteNames[i]),
                         selected: settings.accentIndex == i,
                         onTap: () => settingsCubit.setAccent(i),
                       ),
@@ -62,11 +64,18 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
           _Group(
-            label: 'PREFERENCES',
+            label: l10n.preferencesHeader,
             children: [
               _Row(
-                title: 'Week starts on',
-                value: settings.weekStartsMonday ? 'Monday' : 'Sunday',
+                title: l10n.language,
+                value: languageNames[settings.language] ?? l10n.languageSystem,
+                onTap: () => _pickLanguage(context, settings.language),
+              ),
+              _Row(
+                title: l10n.weekStartsOn,
+                value: l10n.weekday(
+                  settings.weekStartsMonday ? DateTime.monday : DateTime.sunday,
+                ),
                 onTap: () => settingsCubit.setWeekStartsMonday(
                   !settings.weekStartsMonday,
                 ),
@@ -79,10 +88,10 @@ class SettingsScreen extends StatelessWidget {
                 },
               ),
               _Row(
-                title: 'Celebrations',
-                subtitle: 'A cheer when every habit is done',
+                title: l10n.celebrations,
+                subtitle: l10n.celebrationsBody,
                 trailing: NeonSwitch(
-                  label: 'Celebrations',
+                  label: l10n.celebrations,
                   value: settings.celebrations,
                   onChanged: settingsCubit.setCelebrations,
                 ),
@@ -91,10 +100,10 @@ class SettingsScreen extends StatelessWidget {
           ),
           const _BackupGroup(),
           _Group(
-            label: 'YOUR DATA',
+            label: l10n.yourDataHeader,
             children: [
               _Row(
-                title: 'Archived habits',
+                title: l10n.archivedHabits,
                 value: '${habitsState.archived.length}',
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -104,19 +113,19 @@ class SettingsScreen extends StatelessWidget {
               ),
               if (showSampleHabits)
                 _Row(
-                  title: 'Load sample habits',
-                  value: 'Add ${sampleHabits(today).length}',
+                  title: l10n.loadSamples,
+                  value: l10n.addCount(count: sampleHabits(today).length),
                   onTap: () => habitsCubit.loadSamples(today),
                 ),
               _Row(
-                title: 'Erase all habits',
+                title: l10n.eraseAll,
                 danger: true,
                 onTap: () async {
                   final ok = await confirm(
                     context,
-                    title: 'Erase all habits?',
-                    message: 'Every habit and its history is deleted from this device.',
-                    action: 'Erase',
+                    title: l10n.eraseAllTitle,
+                    message: l10n.eraseAllBody,
+                    action: l10n.erase,
                   );
                   if (ok) habitsCubit.clearAll();
                 },
@@ -130,38 +139,81 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+/// Every language by its own name, and "Same as phone" on top.
+Future<void> _pickLanguage(BuildContext context, String? current) async {
+  final cubit = context.read<SettingsCubit>();
+  final picked = await showModalBottomSheet<(String?,)>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Text(
+                context.l10n.language,
+                style: AppFonts.display(size: 20),
+              ),
+            ),
+            for (final MapEntry(key: code, value: name) in {
+              null: context.l10n.languageSystem,
+              ...languageNames,
+            }.entries)
+              ListTile(
+                title: Text(name, style: AppFonts.body(size: 15)),
+                selected: code == current,
+                trailing: code == current
+                    ? Icon(
+                        Icons.check_rounded,
+                        color: Theme.of(context).colorScheme.primary,
+                      )
+                    : null,
+                onTap: () => Navigator.pop(context, (code,)),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (picked != null) cubit.setLanguage(picked.$1);
+}
+
 /// Opt-in cloud backup: connect, schedule, back up now, restore.
 class _BackupGroup extends StatelessWidget {
   const _BackupGroup();
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final b = context.watch<BackupCubit>().state;
     final cubit = context.read<BackupCubit>();
     final now = context.read<AppClock>().now;
     if (!b.supported) {
-      return const _Group(
-        label: 'BACKUP',
+      return _Group(
+        label: l10n.backupHeader,
         children: [
-          _Row(
-            title: 'Cloud backup',
-            subtitle: 'Available in the Android and iPhone apps',
-          ),
+          _Row(title: l10n.cloudBackup, subtitle: l10n.backupUnsupported),
         ],
       );
     }
     final last = b.lastBackupAt;
     return _Group(
-      label: 'BACKUP',
+      label: l10n.backupHeader,
       children: [
         _Row(
           title: b.providerName,
           subtitle: b.connected
-              ? (b.account == b.providerName ? 'Connected' : b.account)
-              : 'Off. Your habits stay on this phone.',
+              ? (b.account == b.providerName ? l10n.connected : b.account)
+              : l10n.backupOff,
           value: b.activity == BackupActivity.connecting
-              ? 'Connecting…'
-              : (b.connected ? 'Disconnect' : 'Connect'),
+              ? l10n.connecting
+              : (b.connected ? l10n.disconnect : l10n.connect),
           onTap: b.busy
               ? null
               : () async {
@@ -171,40 +223,39 @@ class _BackupGroup extends StatelessWidget {
                   }
                   final ok = await confirm(
                     context,
-                    title: 'Disconnect ${b.providerName}?',
-                    message:
-                        'Automatic backups stop. Your last backup stays in '
-                        '${b.providerName}, so you can restore it later.',
-                    action: 'Disconnect',
+                    title: l10n.disconnectTitle(provider: b.providerName),
+                    message: l10n.disconnectBody(provider: b.providerName),
+                    action: l10n.disconnect,
                   );
                   if (ok) await cubit.disconnect();
                 },
         ),
         _Row(
-          title: 'Automatic backup',
-          subtitle: b.frequency == BackupFrequency.off
-              ? 'Only when you tap Back up now'
-              : 'When you open the app, if the last backup is older than a '
-                    '${b.frequency == BackupFrequency.daily ? 'day' : 'week'}',
-          value: b.frequency.label,
+          title: l10n.autoBackup,
+          subtitle: switch (b.frequency) {
+            BackupFrequency.off => l10n.autoBackupOff,
+            BackupFrequency.daily => l10n.autoBackupDaily,
+            BackupFrequency.weekly => l10n.autoBackupWeekly,
+          },
+          value: _frequencyName(l10n, b.frequency),
           onTap: b.busy ? null : () => _pickFrequency(context, b.frequency),
         ),
         _Row(
-          title: 'Back up now',
+          title: l10n.backUpNow,
           subtitle: b.activity == BackupActivity.backingUp
-              ? 'Backing up…'
+              ? l10n.backingUp
               : b.lastError ??
                     (last == null
-                        ? 'No backup yet'
-                        : 'Last backup: ${backupTimeLabel(last, now)}'),
+                        ? l10n.noBackupYet
+                        : l10n.lastBackup(when: l10n.backupTime(last, now))),
           trailing: b.activity == BackupActivity.backingUp
               ? const _Spinner()
               : const Icon(Icons.cloud_upload_outlined, color: Neon.muted),
           onTap: b.busy ? null : cubit.backUpNow,
         ),
         _Row(
-          title: 'Restore from backup',
-          subtitle: 'Replaces the habits on this phone',
+          title: l10n.restoreFromBackup,
+          subtitle: l10n.restoreFromBackupBody,
           trailing:
               b.activity == BackupActivity.checking ||
                   b.activity == BackupActivity.restoring
@@ -233,13 +284,16 @@ class _BackupGroup extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 child: Text(
-                  'Automatic backup',
+                  context.l10n.autoBackup,
                   style: AppFonts.display(size: 20),
                 ),
               ),
               for (final f in BackupFrequency.values)
                 ListTile(
-                  title: Text(f.label, style: AppFonts.body(size: 15)),
+                  title: Text(
+                    _frequencyName(context.l10n, f),
+                    style: AppFonts.body(size: 15),
+                  ),
                   trailing: f == current
                       ? Icon(
                           Icons.check_rounded,
@@ -261,17 +315,22 @@ class _BackupGroup extends StatelessWidget {
     final now = context.read<AppClock>().now;
     final remote = await cubit.findBackup();
     if (remote == null || !context.mounted) return;
+    final l10n = context.l10n;
     final ok = await confirm(
       context,
-      title: 'Restore backup?',
-      message:
-          'The backup from ${backupTimeLabel(remote.modifiedAt, now)} '
-          'replaces every habit and setting on this phone.',
-      action: 'Restore',
+      title: l10n.restoreTitle,
+      message: l10n.restoreBody(when: l10n.backupTime(remote.modifiedAt, now)),
+      action: l10n.restore,
     );
     if (ok) await cubit.restore();
   }
 }
+
+String _frequencyName(AppLocalizations l10n, BackupFrequency f) => switch (f) {
+  BackupFrequency.off => l10n.frequencyOff,
+  BackupFrequency.daily => l10n.frequencyDaily,
+  BackupFrequency.weekly => l10n.frequencyWeekly,
+};
 
 class _Spinner extends StatelessWidget {
   const _Spinner();
@@ -326,47 +385,45 @@ class _AboutGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final u = context.watch<UpdateCubit>().state;
     final cubit = context.read<UpdateCubit>();
     if (!u.supported && u.currentVersion == null) return const SizedBox();
     final (String? subtitle, VoidCallback? onTap) = switch (u.status) {
       _ when !u.supported => (null, null),
       UpdateStatus.idle => (
-        'Tap to check for updates',
+        l10n.updateTapToCheck,
         () {
           cubit.check(manual: true);
         },
       ),
-      UpdateStatus.checking => ('Checking for updates…', null),
+      UpdateStatus.checking => (l10n.updateChecking, null),
       UpdateStatus.upToDate => (
-        'You have the latest version',
+        l10n.updateLatest,
         () {
           cubit.check(manual: true);
         },
       ),
       UpdateStatus.available => (
         u.update?.version == null
-            ? 'Update available. Tap to update.'
-            : 'Version ${u.update!.version} is out. Tap to update.',
+            ? l10n.updateAvailable
+            : l10n.updateVersionOut(version: u.update!.version!),
         cubit.update,
       ),
-      UpdateStatus.downloading => ('Downloading the update…', null),
-      UpdateStatus.ready => (
-        'Update downloaded. Tap to restart.',
-        cubit.restart,
-      ),
+      UpdateStatus.downloading => (l10n.updateDownloading, null),
+      UpdateStatus.ready => (l10n.updateDownloaded, cubit.restart),
       UpdateStatus.failed => (
-        'The update didn\'t finish. Tap to retry.',
+        l10n.updateFailed,
         () {
           cubit.check(manual: true);
         },
       ),
     };
     return _Group(
-      label: 'ABOUT',
+      label: l10n.aboutHeader,
       children: [
         _Row(
-          title: 'Version',
+          title: l10n.version,
           subtitle: subtitle,
           value: u.currentVersion,
           onTap: onTap,
@@ -374,7 +431,7 @@ class _AboutGroup extends StatelessWidget {
               u.status == UpdateStatus.checking ||
                   u.status == UpdateStatus.downloading
               ? const Padding(
-                  padding: EdgeInsets.only(left: 12),
+                  padding: EdgeInsetsDirectional.only(start: 12),
                   child: _Spinner(),
                 )
               : null,
@@ -393,26 +450,25 @@ class _RemindersRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final r = context.watch<RemindersCubit>().state;
     final cubit = context.read<RemindersCubit>();
     final (String? subtitle, VoidCallback? fix) = switch (r) {
       _ when !r.supported => (null, null),
-      _ when !on => ('Off for every habit', null),
-      _ when r.blocked => (
-        'Notifications are blocked. Tap to allow.',
-        cubit.allowNotifications,
-      ),
-      _ when r.inexact => (
-        'May arrive up to an hour late. Tap to ring on time.',
-        cubit.allowExactAlarms,
-      ),
-      _ => ('Rings on this phone at each habit\'s time', null),
+      _ when !on => (l10n.remindersOff, null),
+      _ when r.blocked => (l10n.remindersBlocked, cubit.allowNotifications),
+      _ when r.inexact => (l10n.remindersInexact, cubit.allowExactAlarms),
+      _ => (l10n.remindersOn, null),
     };
     return _Row(
-      title: 'Reminders',
+      title: l10n.reminders,
       subtitle: subtitle,
       onTap: fix,
-      trailing: NeonSwitch(label: 'Reminders', value: on, onChanged: onChanged),
+      trailing: NeonSwitch(
+        label: l10n.reminders,
+        value: on,
+        onChanged: onChanged,
+      ),
     );
   }
 }
@@ -467,6 +523,7 @@ class _Row extends StatelessWidget {
                   ],
                 ),
               ),
+              if (value != null || trailing != null) const SizedBox(width: 12),
               if (value != null)
                 Text(value!, style: AppFonts.body(size: 14, color: Neon.muted)),
               if (value != null && onTap != null) ...[
@@ -536,6 +593,7 @@ class _ArchivedScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final list = context.watch<HabitsCubit>().state.archived;
     return Scaffold(
       body: SafeArea(
@@ -546,13 +604,13 @@ class _ArchivedScreen extends StatelessWidget {
               children: [
                 CircleIconButton(
                   icon: Icons.chevron_left_rounded,
-                  label: 'Back',
+                  label: l10n.back,
                   onTap: () => Navigator.pop(context),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Archived habits',
+                    l10n.archivedHabits,
                     style: AppFonts.display(size: 22),
                   ),
                 ),
@@ -561,8 +619,7 @@ class _ArchivedScreen extends StatelessWidget {
             const SizedBox(height: 20),
             if (list.isEmpty)
               Text(
-                'Nothing archived. Archive a habit from its options to pause it '
-                'without losing its history.',
+                l10n.archivedEmpty,
                 style: AppFonts.body(color: Neon.muted, height: 1.45),
               ),
             for (final h in list) ...[
@@ -571,7 +628,7 @@ class _ArchivedScreen extends StatelessWidget {
                 radius: 18,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 onTap: () => showHabitOptions(context, h),
-                semanticLabel: '${h.name}, archived. Options',
+                semanticLabel: l10n.archivedLabel(habit: h.name),
                 child: Row(
                   children: [
                     HabitIconTile(icon: h.icon, color: h.color),

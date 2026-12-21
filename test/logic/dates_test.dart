@@ -104,23 +104,6 @@ void main() {
   });
 
   group('labels', () {
-    test('shortDate and shortMonth', () {
-      expect(shortMonth(1), 'Jan');
-      expect(shortMonth(12), 'Dec');
-      expect(shortDate(DateTime(2026, 11, 17)), '17 Nov');
-    });
-
-    test('rangeLabel within and across months', () {
-      expect(
-        rangeLabel(DateTime(2026, 11, 23), DateTime(2026, 11, 29)),
-        '23 – 29 Nov',
-      );
-      expect(
-        rangeLabel(DateTime(2026, 11, 30), DateTime(2026, 12, 6)),
-        '30 Nov – 6 Dec',
-      );
-    });
-
     test('fmtNum trims zeros', () {
       expect(fmtNum(3.5), '3.5');
       expect(fmtNum(20), '20');

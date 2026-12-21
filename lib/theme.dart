@@ -52,6 +52,20 @@ class AppFonts {
 
   static bool useGoogleFonts = true;
 
+  /// Set from the app's language. Arabic letters join up and Indic letters
+  /// stack, so extra letter spacing and tight lines would break them.
+  static bool complexScript = false;
+
+  static const _complexLanguages = {'ar', 'bn', 'hi', 'mr', 'ta', 'te', 'ur'};
+
+  static void useLanguage(String code) =>
+      complexScript = _complexLanguages.contains(code);
+
+  static double? _height(double? h) =>
+      complexScript && h != null && h < 1.4 ? null : h;
+
+  static double? _spacing(double? s) => complexScript ? null : s;
+
   static TextStyle display({
     double size = 16,
     FontWeight weight = FontWeight.w700,
@@ -64,8 +78,8 @@ class AppFonts {
       fontSize: size,
       fontWeight: weight,
       color: color ?? Neon.text,
-      height: height,
-      letterSpacing: letterSpacing,
+      height: _height(height),
+      letterSpacing: _spacing(letterSpacing),
       shadows: shadows,
     );
     return useGoogleFonts ? GoogleFonts.spaceGrotesk(textStyle: base) : base;
@@ -82,8 +96,8 @@ class AppFonts {
       fontSize: size,
       fontWeight: weight,
       color: color ?? Neon.text,
-      height: height,
-      letterSpacing: letterSpacing,
+      height: _height(height),
+      letterSpacing: _spacing(letterSpacing),
     );
     return useGoogleFonts ? GoogleFonts.inter(textStyle: base) : base;
   }

@@ -14,6 +14,7 @@ class AppSettings extends Equatable {
     this.weekStartsMonday = true,
     this.reminders = true,
     this.celebrations = true,
+    this.language,
   });
 
   /// Index into [Neon.palette]; one of the first [Neon.accentCount].
@@ -22,6 +23,9 @@ class AppSettings extends Equatable {
   final bool reminders;
   final bool celebrations;
 
+  /// Language code of the app's text. Null: the phone's language.
+  final String? language;
+
   Color get accent => Neon.palette[accentIndex];
 
   AppSettings copyWith({
@@ -29,6 +33,7 @@ class AppSettings extends Equatable {
     bool? weekStartsMonday,
     bool? reminders,
     bool? celebrations,
+    String? Function()? language,
   }) => AppSettings(
     accentIndex: (accentIndex ?? this.accentIndex).clamp(
       0,
@@ -37,6 +42,7 @@ class AppSettings extends Equatable {
     weekStartsMonday: weekStartsMonday ?? this.weekStartsMonday,
     reminders: reminders ?? this.reminders,
     celebrations: celebrations ?? this.celebrations,
+    language: language == null ? this.language : language(),
   );
 
   @override
@@ -45,6 +51,7 @@ class AppSettings extends Equatable {
     weekStartsMonday,
     reminders,
     celebrations,
+    language,
   ];
 }
 

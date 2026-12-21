@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neon_habit_tracker/l10n/l10n.dart';
 import 'package:neon_habit_tracker/data/habit_repository.dart';
 import 'package:neon_habit_tracker/models/habit.dart';
 import 'package:neon_habit_tracker/reminders/reminder_scheduler.dart';
@@ -19,6 +20,8 @@ Habit withReminder(String id, {int at = 20 * 60, bool reminder = true}) =>
     );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late HabitRepository repo;
   late HabitsCubit habits;
   late SettingsCubit settings;
@@ -374,7 +377,7 @@ void main() {
     test('reports nothing allowed and accepts calls', () async {
       const s = UnsupportedReminderScheduler();
       expect(s.maxPending, 0);
-      await s.init();
+      await s.init(en);
       await s.openSettings();
       await s.sync(const [], exact: true);
       for (final p in [
@@ -399,7 +402,8 @@ void main() {
 
 class _FailingInit extends FakeReminderScheduler {
   @override
-  Future<void> init() async => throw StateError('no time zone');
+  Future<void> init(AppLocalizations l10n) async =>
+      throw StateError('no time zone');
 }
 
 class _FailingRequest extends FakeReminderScheduler {

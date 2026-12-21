@@ -1,31 +1,6 @@
 /// Calendar helpers. All dates are local, at midnight.
 library;
 
-const monthNames = <String>[
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-const weekdayNames = <String>[
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
-
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 DateTime addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
@@ -57,16 +32,6 @@ DateTime parseDayKey(String k) {
   final p = k.split('-');
   return DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
 }
-
-String shortMonth(int month) => monthNames[month - 1].substring(0, 3);
-
-/// "17 Nov"
-String shortDate(DateTime d) => '${d.day} ${shortMonth(d.month)}';
-
-/// "23 – 29 Nov" or "30 Nov – 6 Dec"
-String rangeLabel(DateTime a, DateTime b) => a.month == b.month
-    ? '${a.day} – ${b.day} ${shortMonth(b.month)}'
-    : '${shortDate(a)} – ${shortDate(b)}';
 
 /// Formats a logged number without trailing zeros: 3.5, 20, 0.25.
 String fmtNum(double v) {

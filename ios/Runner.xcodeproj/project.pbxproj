@@ -198,6 +198,25 @@
 			knownRegions = (
 				en,
 				Base,
+				ar,
+				bn,
+				de,
+				es,
+				fil,
+				fr,
+				hi,
+				id,
+				ja,
+				mr,
+				pt,
+				ru,
+				sw,
+				ta,
+				te,
+				tr,
+				ur,
+				vi,
+				"zh-Hans",
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
 			packageReferences = (

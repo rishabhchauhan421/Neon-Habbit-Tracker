@@ -11,7 +11,6 @@ void main() {
       final s = HabitStats(tickHabit(daysAgo: [1, 2, 3, 5]), today);
       expect(s.currentStreak, 3);
       expect(s.currentStreakStart, ago(3));
-      expect(s.streakUnit, 'day');
     });
 
     test('includes today when done', () {
@@ -111,7 +110,6 @@ void main() {
         ]),
         today,
       );
-      expect(s.streakUnit, 'week');
       expect(s.currentStreak, 2);
       expect(s.doneInWeek(DateTime(2026, 11, 23)), 1);
       expect(s.weekMet(DateTime(2026, 11, 16)), isTrue);
@@ -180,7 +178,6 @@ void main() {
 
     test('periods are calendar months', () {
       final s = HabitStats(monthly([]), today);
-      expect(s.streakUnit, 'month');
       expect(s.periodStart(today), DateTime(2026, 11, 1));
       expect(s.periodEnd(DateTime(2026, 11, 1)), DateTime(2026, 11, 30));
       expect(s.periodEnd(DateTime(2026, 2, 1)), DateTime(2026, 2, 28));
@@ -324,11 +321,5 @@ void main() {
       final s = HabitStats(tickHabit(daysAgo: [0], createdAgo: 0), today);
       expect(s.trend(7).last, 1.0);
     });
-  });
-
-  test('plural', () {
-    expect(plural(1, 'day'), '1 day');
-    expect(plural(0, 'week'), '0 weeks');
-    expect(plural(3, 'month'), '3 months');
   });
 }

@@ -68,6 +68,7 @@ class ICloudBackupService extends CloudBackupService {
   static const _unavailable = BackupException(
     'iCloud is off. Sign in to iCloud and turn on iCloud Drive in the '
     'iPhone Settings app.',
+    BackupProblem.iCloudOff,
   );
 
   Future<void> _ensure() async {
@@ -112,7 +113,10 @@ class ICloudBackupService extends CloudBackupService {
     await _ensure();
     final s = await _guard(() => _files.read(path));
     if (s == null) {
-      throw const BackupException('There is no backup in iCloud yet.');
+      throw const BackupException(
+        'There is no backup in iCloud yet.',
+        BackupProblem.noBackup,
+      );
     }
     return s;
   }
@@ -131,7 +135,10 @@ class ICloudBackupService extends CloudBackupService {
     } on BackupException {
       rethrow;
     } on Object catch (e) {
-      throw BackupException('iCloud had a problem: $e');
+      throw BackupException(
+        'iCloud had a problem: $e',
+        BackupProblem.iCloudProblem,
+      );
     }
   }
 }

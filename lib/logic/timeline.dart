@@ -12,36 +12,28 @@ class TimelineEvent extends Equatable {
   const TimelineEvent.started(this.date)
     : kind = TimelineEventKind.started,
       length = 0,
-      unit = '',
+      goal = GoalKind.daily,
       note = null;
 
-  const TimelineEvent.streak(this.date, this.length, this.unit)
+  const TimelineEvent.streak(this.date, this.length, this.goal)
     : kind = TimelineEventKind.streak,
       note = null;
 
   const TimelineEvent.note(this.date, String this.note)
     : kind = TimelineEventKind.note,
       length = 0,
-      unit = '';
+      goal = GoalKind.daily;
 
   final DateTime date;
   final TimelineEventKind kind;
 
-  /// Streak length, in [unit]s ("day", "week", "month").
+  /// Streak length, in [goal]'s periods: days, weeks or months.
   final int length;
-  final String unit;
+  final GoalKind goal;
   final String? note;
 
-  /// "7-Day Streak!", "Habit started", or the note text.
-  String get title => switch (kind) {
-    TimelineEventKind.started => 'Habit started',
-    TimelineEventKind.streak =>
-      '$length-${unit[0].toUpperCase()}${unit.substring(1)} Streak!',
-    TimelineEventKind.note => note!,
-  };
-
   @override
-  List<Object?> get props => [date, kind, length, unit, note];
+  List<Object?> get props => [date, kind, length, goal, note];
 }
 
 /// Streak lengths worth celebrating, in days.
@@ -66,7 +58,6 @@ List<TimelineEvent> buildTimeline(HabitStats stats) {
   final habit = stats.habit;
   final today = stats.today;
   final first = stats.firstDay;
-  final unit = stats.streakUnit;
   final out = <TimelineEvent>[TimelineEvent.started(first)];
 
   if (habit.isPeriodic) {
@@ -81,7 +72,7 @@ List<TimelineEvent> buildTimeline(HabitStats stats) {
       final hit = _goalReachedOn(habit, p, stats.nextPeriod(p), today);
       if (hit != null) {
         len++;
-        if (milestone(len)) out.add(TimelineEvent.streak(hit, len, unit));
+        if (milestone(len)) out.add(TimelineEvent.streak(hit, len, habit.goal));
       } else if (p != last) {
         len = 0;
       }
@@ -91,7 +82,9 @@ List<TimelineEvent> buildTimeline(HabitStats stats) {
     for (var d = first; !d.isAfter(today); d = addDays(d, 1)) {
       if (habit.isDoneOn(d)) {
         len++;
-        if (isDailyMilestone(len)) out.add(TimelineEvent.streak(d, len, unit));
+        if (isDailyMilestone(len)) {
+          out.add(TimelineEvent.streak(d, len, habit.goal));
+        }
       } else {
         len = 0;
       }

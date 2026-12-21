@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../logic/dates.dart';
 import '../models/habit.dart';
 import '../domain/app_settings.dart';
@@ -27,10 +28,10 @@ class WeekScreen extends StatefulWidget {
 class _WeekScreenState extends State<WeekScreen> {
   int _offset = 0;
 
-  String _title() => switch (_offset) {
-    0 => 'THIS WEEK',
-    -1 => 'LAST WEEK',
-    _ => '${-_offset} WEEKS AGO',
+  String _title(AppLocalizations l10n) => switch (_offset) {
+    0 => l10n.thisWeek,
+    -1 => l10n.lastWeek,
+    _ => l10n.weeksAgo(count: -_offset),
   };
 
   /// Tapping a day square logs that day: ticks a tick habit, fills a count
@@ -92,20 +93,21 @@ class _WeekScreenState extends State<WeekScreen> {
     } else {
       HapticFeedback.selectionClick();
     }
+    final l10n = context.l10n;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(
             after.isMonthDoneOn(day) && !before.isMonthDoneOn(day)
-                ? describeMonthDone(after, day)
-                : describeLog(after, day, isToday: sameDay(day, today)),
+                ? describeMonthDone(l10n, after, day)
+                : describeLog(l10n, after, day, isToday: sameDay(day, today)),
           ),
           duration: const Duration(seconds: 4),
           // A bar with an action stays up forever unless told otherwise.
           persist: keepActionBar(context),
           action: SnackBarAction(
-            label: 'Undo',
+            label: l10n.undo,
             onPressed: () {
               cubit.setValue(before.id, day, prevValue, note: prevNote);
               HapticFeedback.selectionClick();
@@ -117,6 +119,7 @@ class _WeekScreenState extends State<WeekScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final habitsState = context.watch<HabitsCubit>().state;
     final settings = context.watch<SettingsCubit>().state;
     final today = context.read<AppClock>().today;
@@ -152,14 +155,18 @@ class _WeekScreenState extends State<WeekScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_title(), style: AppFonts.label()),
+                    Text(_title(l10n), style: AppFonts.label()),
                     const SizedBox(height: 4),
-                    Text(
-                      rangeLabel(start, end),
-                      style: AppFonts.display(
-                        size: 30,
-                        height: 1,
-                        letterSpacing: -0.6,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        l10n.dateRange(start, end),
+                        style: AppFonts.display(
+                          size: 30,
+                          height: 1,
+                          letterSpacing: -0.6,
+                        ),
                       ),
                     ),
                   ],
@@ -167,13 +174,13 @@ class _WeekScreenState extends State<WeekScreen> {
               ),
               CircleIconButton(
                 icon: Icons.chevron_left_rounded,
-                label: 'Previous week',
+                label: l10n.previousWeek,
                 onTap: () => setState(() => _offset--),
               ),
               const SizedBox(width: 8),
               CircleIconButton(
                 icon: Icons.chevron_right_rounded,
-                label: 'Next week',
+                label: l10n.nextWeek,
                 onTap: _offset >= 0 ? null : () => setState(() => _offset++),
               ),
             ],
@@ -203,13 +210,15 @@ class _WeekScreenState extends State<WeekScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _offset == 0 ? 'Week score so far' : 'Week score',
+                        _offset == 0 ? l10n.weekScoreSoFar : l10n.weekScore,
                         style: AppFonts.body(size: 15, weight: FontWeight.w600),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '$hits of $checks check-ins hit'
-                        '${daysLeft > 0 ? ' · $daysLeft ${daysLeft == 1 ? 'day' : 'days'} left' : ''}',
+                        [
+                          l10n.checkInsHit(hits: hits, total: checks),
+                          if (daysLeft > 0) l10n.daysLeft(count: daysLeft),
+                        ].join(' · '),
                         style: AppFonts.body(size: 13, color: Neon.muted),
                       ),
                     ],
@@ -220,10 +229,7 @@ class _WeekScreenState extends State<WeekScreen> {
           ),
           const SizedBox(height: 16),
           if (habits.isEmpty)
-            Text(
-              'Your habits show up here, one row per habit.',
-              style: AppFonts.body(color: Neon.muted),
-            ),
+            Text(l10n.weekEmpty, style: AppFonts.body(color: Neon.muted)),
           for (final h in habits) ...[
             Builder(
               builder: (context) {
@@ -232,12 +238,15 @@ class _WeekScreenState extends State<WeekScreen> {
                 final String count;
                 if (h.isMonthly) {
                   final m = end.isAfter(today) ? today : end;
-                  count =
-                      '${stats.doneInMonth(m)} of ${h.monthlyDays} in ${shortMonth(m.month)}';
+                  count = l10n.doneInMonth(
+                    done: stats.doneInMonth(m),
+                    goal: h.monthlyDays,
+                    month: l10n.monthShort(m),
+                  );
                 } else if (h.isWeekly) {
-                  count = '$done of ${h.weeklyDays} · weekly goal';
+                  count = l10n.doneOfWeeklyGoal(done: done, goal: h.weeklyDays);
                 } else {
-                  count = '$done of 7 days';
+                  count = l10n.doneOfSevenDays(done: done);
                 }
                 // The name row opens insights; each day square logs that day.
                 return NeonBox(
@@ -275,9 +284,20 @@ class _WeekScreenState extends State<WeekScreen> {
                                 ),
                               ),
                             ),
-                            Text(
-                              count,
-                              style: AppFonts.body(size: 12, color: Neon.muted),
+                            const SizedBox(width: 8),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: MediaQuery.sizeOf(context).width / 2,
+                              ),
+                              child: Text(
+                                count,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppFonts.body(
+                                  size: 12,
+                                  color: Neon.muted,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -303,12 +323,19 @@ class _WeekScreenState extends State<WeekScreen> {
             spacing: 16,
             runSpacing: 8,
             children: [
-              _legend(accent, 'Done'),
-              _legend(accent.withValues(alpha: 0.28), 'Partial'),
-              _legend(Neon.surface2, 'Missed', border: Neon.line2),
-              _legend(Colors.transparent, 'Upcoming', border: Neon.line3),
+              _legend(accent, l10n.legendDone),
+              _legend(accent.withValues(alpha: 0.28), l10n.legendPartial),
+              _legend(Neon.surface2, l10n.legendMissed, border: Neon.line2),
+              _legend(
+                Colors.transparent,
+                l10n.legendUpcoming,
+                border: Neon.line3,
+              ),
               if (habits.any((h) => h.isMonthly))
-                _legend(accent.withValues(alpha: _coveredAlpha), 'Month done'),
+                _legend(
+                  accent.withValues(alpha: _coveredAlpha),
+                  l10n.legendMonthDone,
+                ),
             ],
           ),
         ],
@@ -320,6 +347,7 @@ class _WeekScreenState extends State<WeekScreen> {
   static const _coveredAlpha = 0.55;
 
   Widget _cell(Habit h, DateTime d, DateTime today) {
+    final l10n = context.l10n;
     final future = d.isAfter(today);
     final isToday = sameDay(d, today);
     final p = future ? 0.0 : h.progressOn(d);
@@ -345,23 +373,21 @@ class _WeekScreenState extends State<WeekScreen> {
         ? Neon.line3
         : (p == 0 ? Neon.line2 : Colors.transparent);
     final done = !future && h.isDoneOn(d);
-    final dayName =
-        '${weekdayNames[d.weekday - 1]} ${d.day} ${monthNames[d.month - 1]}';
     final String state;
     if (covered) {
-      state = 'done for ${monthNames[d.month - 1]}';
+      state = l10n.stateDoneForMonth(month: l10n.month(d));
     } else if (future) {
-      state = 'upcoming';
+      state = l10n.stateUpcoming;
     } else if (h.isMeasurable) {
-      state = '${fmtNum(h.valueOn(d))} ${h.unit}';
+      state = l10n.amount(h.valueOn(d), h.unit);
     } else {
-      state = done ? 'done' : 'not done';
+      state = done ? l10n.stateDone : l10n.stateNotDone;
     }
     return Semantics(
       container: true,
       button: !future,
-      label: '${h.name}, $dayName, $state',
-      hint: future || covered ? null : (done ? 'Tap to clear' : 'Tap to log'),
+      label: '${h.name}, ${l10n.fullDate(d)}, $state',
+      hint: future || covered ? null : (done ? l10n.tapToClear : l10n.tapToLog),
       excludeSemantics: true,
       child: AspectRatio(
         aspectRatio: 1,
@@ -380,7 +406,7 @@ class _WeekScreenState extends State<WeekScreen> {
             onLongPress: future || !h.isMeasurable ? null : () => _hold(h, d),
             child: Center(
               child: Text(
-                weekdayNames[d.weekday - 1][0],
+                l10n.weekdayLetter(d.weekday),
                 style: AppFonts.body(
                   size: 11,
                   weight: FontWeight.w600,
@@ -407,7 +433,9 @@ class _WeekScreenState extends State<WeekScreen> {
         ),
       ),
       const SizedBox(width: 6),
-      Text(label, style: AppFonts.body(size: 12, color: Neon.muted)),
+      Flexible(
+        child: Text(label, style: AppFonts.body(size: 12, color: Neon.muted)),
+      ),
     ],
   );
 }

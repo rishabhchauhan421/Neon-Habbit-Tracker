@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../backup/backup_schedule.dart';
 import '../domain/app_settings.dart';
+import '../l10n/l10n.dart' show languageNames;
 import '../models/habit.dart';
 import '../theme.dart';
 
@@ -17,6 +18,7 @@ class HabitRepository {
   static const kWeekMonday = 'settings.weekStartsMonday';
   static const kReminders = 'settings.reminders';
   static const kCelebrations = 'settings.celebrations';
+  static const kLanguage = 'settings.language';
   static const kBackupFrequency = 'backup.frequency';
   static const kBackupLast = 'backup.lastAt';
   static const kBackupAccount = 'backup.account';
@@ -52,6 +54,10 @@ class HabitRepository {
     weekStartsMonday: _prefs.getBool(kWeekMonday) ?? true,
     reminders: _prefs.getBool(kReminders) ?? true,
     celebrations: _prefs.getBool(kCelebrations) ?? true,
+    language: switch (_prefs.getString(kLanguage)) {
+      final code? when languageNames.containsKey(code) => code,
+      _ => null,
+    },
   );
 
   Future<void> saveSettings(AppSettings s) async {
@@ -59,6 +65,12 @@ class HabitRepository {
     await _prefs.setBool(kWeekMonday, s.weekStartsMonday);
     await _prefs.setBool(kReminders, s.reminders);
     await _prefs.setBool(kCelebrations, s.celebrations);
+    final language = s.language;
+    if (language == null) {
+      await _prefs.remove(kLanguage);
+    } else {
+      await _prefs.setString(kLanguage, language);
+    }
   }
 
   /// Automatic backup schedule. Off unless the user turned it on.

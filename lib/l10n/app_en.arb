@@ -1,0 +1,607 @@
+{
+  "@@locale": "en",
+  "navToday": "Today",
+  "navWeek": "Week",
+  "navInsights": "Insights",
+  "navSettings": "Settings",
+  "addHabit": "Add a habit",
+  "undo": "Undo",
+  "cancel": "Cancel",
+  "save": "Save",
+  "add": "Add",
+  "back": "Back",
+  "close": "Close",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "daysCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "weeksCount": "{count, plural, =1{1 week} other{{count} weeks}}",
+  "monthsCount": "{count, plural, =1{1 month} other{{count} months}}",
+  "amountUnit": "{amount} {unit}",
+  "@amountUnit": {
+    "description": "A logged amount: '3.5 km', '20 pages'."
+  },
+  "amountOfTarget": "{amount} / {target} {unit}",
+  "unitName": "{unit, select, hr{hr} min{min} km{km} mi{mi} pages{pages} glasses{glasses} reps{reps} kcal{kcal} words{words} steps{steps} other{}}",
+  "@unitName": {
+    "description": "Shown right after a number of any size, so use a short form that reads well after 1, 5 or 0.5. glasses = glasses of water; reps = exercise repetitions."
+  },
+  "editingDay": "{weekday} · EDITING",
+  "@editingDay": {
+    "description": "Upper-case header when changing a past day. weekday is already upper case."
+  },
+  "backToToday": "Back to today",
+  "longestStreakLabel": "{count, plural, =1{Longest active streak, 1 day} other{Longest active streak, {count} days}}",
+  "progressRing": "Today's progress ring",
+  "doneOfTotal": "{done} of {total} done",
+  "@doneOfTotal": {
+    "description": "Habits done today. Keep {done} and {total} as digits.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onlyMonthlyHint": "Monthly goals count toward the month, below.",
+  "addHabitHint": "Add a habit to get started.",
+  "allDone": "All done. Every streak is safe tonight.",
+  "habitsLeft": "{count, plural, =1{1 habit left to keep your streaks lit.} other{{count} habits left to keep your streaks lit.}}",
+  "filterAll": "All",
+  "filterQuitting": "Quitting",
+  "@filterQuitting": {
+    "description": "Filter chip: habits the user wants to stop, like smoking."
+  },
+  "thisMonthHeader": "THIS MONTH · {month}",
+  "@thisMonthHeader": {
+    "description": "Upper case where the script has it. month is a stand-alone (nominative) month name, already upper case."
+  },
+  "monthlyNotToday": "Monthly goals don't count toward today's progress.",
+  "goalThisWeek": "{done} of {goal} this week",
+  "@goalThisWeek": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "goalThisMonth": "{done} of {goal} this month",
+  "@goalThisMonth": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "quittingStart": "Quitting · start today",
+  "quittingDay": "Quitting · day {count} clean",
+  "@quittingDay": {
+    "description": "The user has gone count days without the bad habit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startStreak": "Start a streak today",
+  "dayStreak": "{count, plural, other{{count}-day streak}}",
+  "doneForMonthLabel": "{habit} is done for {month}",
+  "@doneForMonthLabel": {
+    "description": "month is a stand-alone (nominative) month name in every message; word the sentence so it fits, e.g. with a colon or dash."
+  },
+  "addAmountTo": "Add {amount} to {habit}",
+  "@addAmountTo": {
+    "description": "Screen reader label. amount includes the unit: '0.5 km'."
+  },
+  "markHabitDone": "Mark {habit} done",
+  "markHabitNotDone": "Mark {habit} not done",
+  "openInsights": "Open insights",
+  "logAmount": "Log an amount",
+  "habitOptions": "Habit options",
+  "doneHeader": "DONE · {count}",
+  "@doneHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hide": "Hide",
+  "show": "Show",
+  "monthMetaLogged": "Done for {month} · logged {date}",
+  "monthMetaDays": "Done for {month} · {done} of {goal} days",
+  "@monthMetaDays": {
+    "placeholders": {
+      "month": {},
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "monthDoneLogged": "{habit} is done for {month}. Logged {date}.",
+  "monthDoneDays": "{habit} is done for {month}. {done} of {goal} days logged.",
+  "@monthDoneDays": {
+    "placeholders": {
+      "habit": {},
+      "month": {},
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "showDate": "Show {date}",
+  "loggedAmount": "{habit}: {amount}",
+  "loggedAmountOn": "{habit}: {amount} for {date}",
+  "cleanLogged": "{habit}: clean day logged",
+  "@cleanLogged": {
+    "description": "The user resisted a habit they are quitting today."
+  },
+  "cleanLoggedOn": "{habit}: clean day logged for {date}",
+  "cleanRemoved": "{habit}: clean day removed",
+  "cleanRemovedOn": "{habit}: clean day removed for {date}",
+  "markedDone": "{habit} marked done",
+  "markedDoneOn": "{habit} marked done for {date}",
+  "markedNotDone": "{habit} marked not done",
+  "markedNotDoneOn": "{habit} marked not done for {date}",
+  "noHabits": "No habits yet",
+  "noHabitsBody": "Build a routine or quit a pattern. Tick it off or log a number, and keep the streak lit.",
+  "createAHabit": "Create a habit",
+  "loadSamples": "Load sample habits",
+  "days": "Days",
+  "@days": {
+    "description": "Screen reader name of the strip of days."
+  },
+  "thisWeek": "THIS WEEK",
+  "lastWeek": "LAST WEEK",
+  "weeksAgo": "{count, plural, other{{count} WEEKS AGO}}",
+  "@weeksAgo": {
+    "description": "Upper case where the script has it. count is 2 or more."
+  },
+  "previousWeek": "Previous week",
+  "nextWeek": "Next week",
+  "weekScoreSoFar": "Week score so far",
+  "weekScore": "Week score",
+  "checkInsHit": "{hits} of {total} check-ins hit",
+  "@checkInsHit": {
+    "placeholders": {
+      "hits": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "daysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
+  "weekEmpty": "Your habits show up here, one row per habit.",
+  "doneInMonth": "{done} of {goal} in {month}",
+  "@doneInMonth": {
+    "description": "month is a short month name: '3 of 10 in Nov'.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      },
+      "month": {}
+    }
+  },
+  "doneOfWeeklyGoal": "{done} of {goal} · weekly goal",
+  "@doneOfWeeklyGoal": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "doneOfSevenDays": "{done} of 7 days",
+  "@doneOfSevenDays": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "legendDone": "Done",
+  "legendPartial": "Partial",
+  "legendMissed": "Missed",
+  "legendUpcoming": "Upcoming",
+  "legendMonthDone": "Month done",
+  "stateDone": "done",
+  "@stateDone": {
+    "description": "Screen reader state of one day, after the date. Same for the other state* messages."
+  },
+  "stateNotDone": "not done",
+  "statePartlyDone": "partly done",
+  "stateUpcoming": "upcoming",
+  "stateDoneForMonth": "done for {month}",
+  "stateHasNote": "has a note",
+  "tapToClear": "Tap to clear",
+  "tapToLog": "Tap to log",
+  "insightsHeader": "INSIGHTS",
+  "insightsEmpty": "Nothing to show yet",
+  "insightsEmptyBody": "Streaks, trends and your best days appear once you track a habit.",
+  "openTimeline": "Open timeline",
+  "streakUnitDay": "day\nstreak",
+  "@streakUnitDay": {
+    "description": "Sits beside a big number: '12 day streak'. Two short lines split by \\n. One wording must suit any number."
+  },
+  "streakUnitWeek": "week\nstreak",
+  "streakUnitMonth": "month\nstreak",
+  "bestStreak": "Best streak",
+  "runningSince": "Running since",
+  "@runningSince": {
+    "description": "Label above the date the current streak began."
+  },
+  "completion": "Completion",
+  "thisMonth": "This month",
+  "allTime": "All time",
+  "completionTrend": "Completion trend",
+  "rangeDays": "{count}d",
+  "@rangeDays": {
+    "description": "Very short: 7, 30 or 90 days. At most 2-3 characters after the number.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trendLabel": "Completion trend over the last {count} days",
+  "@trendLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "last20Weeks": "Last 20 weeks",
+  "tapDayToEdit": "Tap a day to edit",
+  "heatmapLabel": "Completion heatmap for the last 20 weeks",
+  "bestDays": "Best days",
+  "bestDayWins": "{weekday} wins",
+  "@bestDayWins": {
+    "description": "The weekday with the best completion. weekday is nominative."
+  },
+  "percentLabel": "{weekday}, {percent} percent",
+  "streakHistory": "Streak history",
+  "noStreaks": "No streaks yet. One day is all it takes to start.",
+  "sinceToday": "{date} – today",
+  "shortDays": "{count}d",
+  "@shortDays": {
+    "description": "Very short streak length in days. At most 2-3 characters after the number; same for shortWeeks and shortMonths.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shortWeeks": "{count}w",
+  "@shortWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shortMonths": "{count}mo",
+  "@shortMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeline": "Timeline",
+  "logValue": "Log a value",
+  "editHabit": "Edit habit",
+  "restore": "Restore",
+  "archive": "Archive",
+  "delete": "Delete",
+  "deleteTitle": "Delete {habit}?",
+  "deleteBody": "Its whole history goes with it. Archive keeps the history.",
+  "timelineHeader": "TIMELINE",
+  "noteFor": "Note for {date}",
+  "editNoteFor": "Edit note for {date}",
+  "howDidItGo": "How did it go?",
+  "markDone": "Mark done",
+  "markNotDone": "Mark not done",
+  "editNote": "Edit note",
+  "addNote": "Add note",
+  "removeNote": "Remove note",
+  "habitNotFound": "Habit not found",
+  "showEarlier": "Show earlier months",
+  "addNoteToday": "Add note for today",
+  "note": "Note",
+  "noteLabel": "Note: {note}",
+  "streak": "Streak",
+  "daysDone": "Days done",
+  "timelineHint": "Tap a day to mark it done or undo it. Long-press for notes.",
+  "timelineHintValues": "Tap a day to mark it done or undo it. Long-press for notes and values.",
+  "monthDoneCount": "{count} done",
+  "@monthDoneCount": {
+    "description": "Days done in a month.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "habitStarted": "Habit started",
+  "dayStreakMilestone": "{count, plural, other{{count}-Day Streak!}}",
+  "weekStreakMilestone": "{count, plural, other{{count}-Week Streak!}}",
+  "monthStreakMilestone": "{count, plural, other{{count}-Month Streak!}}",
+  "keepItGoing": "{milestone} Keep it going.",
+  "@keepItGoing": {
+    "description": "milestone is one of the *StreakMilestone messages and ends in an exclamation mark."
+  },
+  "targetLine": "target {amount}",
+  "@targetLine": {
+    "description": "Lower case, after the day: 'Today · target 5 km'."
+  },
+  "enterValue": "Enter value",
+  "liveTimer": "Live timer",
+  "quickAdd": "QUICK ADD",
+  "hitTarget": "Hit target",
+  "@hitTarget": {
+    "description": "Button that fills the value up to the target. Keep it short."
+  },
+  "noteHeader": "NOTE",
+  "noteHint": "How did it go? (optional)",
+  "monthlyGoal": "Monthly goal",
+  "weeklyGoal": "Weekly goal",
+  "currentStreak": "Current streak",
+  "doneOfDays": "{done} of {goal} days",
+  "@doneOfDays": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "saveAmount": "Save {amount}",
+  "subtractAmount": "Subtract {amount}",
+  "addAmount": "Add {amount}",
+  "noTarget": "No daily target",
+  "percentOfTarget": "{percent}% of today's target",
+  "amountToGo": "{amount} to go",
+  "targetReached": "Target reached",
+  "timerOnlyTime": "The live timer is for habits measured in minutes or hours.",
+  "pause": "Pause",
+  "start": "Start",
+  "resume": "Resume",
+  "addToLog": "Add to log",
+  "quickAddAmount": "Add {amount}, quick",
+  "target": "Target",
+  "fillToTarget": "Fill to target, {amount}",
+  "clear": "Clear",
+  "clearToZero": "Clear to zero",
+  "typeAmount": "Type an amount in {unit}",
+  "@typeAmount": {
+    "description": "unit is a short unit such as km; a colon is fine where grammar needs it."
+  },
+  "noteOptional": "Note (optional)",
+  "timerAndMore": "Timer & more",
+  "options": "Options",
+  "stepOf": "Step {step} of {total}",
+  "continueButton": "Continue",
+  "saveChanges": "Save changes",
+  "createHabit": "Create habit",
+  "whatTracking": "What are you tracking?",
+  "whatTrackingBody": "Pick how a day counts as done. You can change this later.",
+  "typeTick": "Tick",
+  "@typeTick": {
+    "description": "Noun/verb: a yes-or-no habit you check off."
+  },
+  "typeTickBody": "Done or not done, once a day",
+  "typeMeasurable": "Measurable",
+  "typeMeasurableBody": "Log a number: time, distance, pages, reps",
+  "direction": "DIRECTION",
+  "@direction": {
+    "description": "Header over a choice between building a good habit and quitting a bad one. 'HABIT TYPE' or 'GOAL' style wording is fine."
+  },
+  "buildIt": "Build it",
+  "@buildIt": {
+    "description": "Short button: build a good habit."
+  },
+  "quitIt": "Quit it",
+  "@quitIt": {
+    "description": "Short button: give up a bad habit."
+  },
+  "buildBody": "A positive routine. Every completed day adds to your streak.",
+  "quitBody": "A pattern you want to stop. Each day you resist adds to your streak; a relapse resets it.",
+  "makeItYours": "Make it yours",
+  "makeItYoursBody": "A name, an icon and a glow you will spot at a glance.",
+  "nameHeader": "NAME",
+  "nameHint": "e.g. Morning run",
+  "iconHeader": "ICON",
+  "iconLabel": "{icon} icon",
+  "glowHeader": "GLOW",
+  "@glowHeader": {
+    "description": "The habit's neon colour."
+  },
+  "colorName": "{color, select, Lime{Lime} Cyan{Cyan} Pink{Pink} Violet{Violet} Orange{Orange} Yellow{Yellow} other{}}",
+  "howMeasure": "How do you measure it?",
+  "howOften": "How often?",
+  "unitHeader": "UNIT",
+  "customUnit": "Custom unit",
+  "customUnitHint": "e.g. laps",
+  "custom": "Custom",
+  "dailyTargetHeader": "DAILY TARGET (OPTIONAL)",
+  "noTargetHint": "Leave empty and any logged value counts as done.",
+  "goalHeader": "GOAL",
+  "everyDay": "Every day",
+  "weekly": "Weekly",
+  "monthly": "Monthly",
+  "fewerDaysWeek": "Fewer days per week",
+  "fewerDaysMonth": "Fewer days per month",
+  "moreDaysWeek": "More days per week",
+  "moreDaysMonth": "More days per month",
+  "daysPerWeek": "{count, plural, =1{day per week} other{days per week}}",
+  "@daysPerWeek": {
+    "description": "Follows a big number, which is drawn separately: leave the number out. Same for daysPerMonth."
+  },
+  "daysPerMonth": "{count, plural, =1{day per month} other{days per month}}",
+  "goalTickWeek": "{count, plural, =1{Tick it off on 1 day a week. Days off never break the streak.} other{Tick it off on {count} days a week. Days off never break the streak.}}",
+  "goalTickMonth": "{count, plural, =1{Tick it off on 1 day a month. Days off never break the streak.} other{Tick it off on {count} days a month. Days off never break the streak.}}",
+  "goalTargetWeek": "{count, plural, =1{Hit your target on 1 day a week. Days off never break the streak.} other{Hit your target on {count} days a week. Days off never break the streak.}}",
+  "goalTargetMonth": "{count, plural, =1{Hit your target on 1 day a month. Days off never break the streak.} other{Hit your target on {count} days a month. Days off never break the streak.}}",
+  "whereFits": "Where does it fit?",
+  "@whereFits": {
+    "description": "Title of the step for picking a category and a reminder."
+  },
+  "categoryHeader": "CATEGORY",
+  "categoryName": "{category, select, Fitness{Fitness} Health{Health} Nutrition{Nutrition} Study{Study} Work{Work} Music{Music} Art{Art} Finances{Finances} Social{Social} Morning{Morning} Evening{Evening} other{}}",
+  "newCategory": "New category",
+  "newCategoryHint": "e.g. Mindfulness",
+  "remindMe": "Remind me",
+  "remindMeBody": "A nudge at the time you choose",
+  "reminder": "Reminder",
+  "reminderTime": "Reminder time, {time}. Change",
+  "iconGroup": "{group, select, Fitness{Fitness} Health{Health} Mind{Mind} Learn{Learn} Work{Work} Money{Money} Food{Food} Home{Home} Social{Social} Travel{Travel} Hobbies{Hobbies} Quit{Quit} other{}}",
+  "@iconGroup": {
+    "description": "Tabs of the icon picker. Mind = mental wellbeing. Quit = giving up bad habits."
+  },
+  "iconName": "{icon, select, Run{Run} Gym{Gym} Read{Read} Water{Water} Music{Music} Sleep{Sleep} Heart{Heart} Energy{Energy} Focus{Focus} Fire{Fire} Quit{Quit} Money{Money} Walk{Walk} Cycle{Cycle} Swim{Swim} Yoga{Yoga} Hike{Hike} Sports{Sports} Tennis{Tennis} Basketball{Basketball} Martialarts{Martial arts} Stretch{Stretch} Meds{Meds} Vitamins{Vitamins} Weighin{Weigh in} Hygiene{Hygiene} Sunlight{Sunlight} Checkup{Check-up} Skincare{Skincare} Rest{Rest} Meditate{Meditate} Journal{Journal} Gratitude{Gratitude} Mood{Mood} Breathe{Breathe} Pray{Pray} Study{Study} Language{Language} Code{Code} Podcast{Podcast} Idea{Idea} Science{Science} Write{Write} Work{Work} Tasks{Tasks} Inbox{Inbox} Plan{Plan} Timer{Timer} Desk{Desk} Goal{Goal} Save{Save} Budget{Budget} Invest{Invest} Nospend{No spend} Bills{Bills} Eatwell{Eat well} Cook{Cook} Veggies{Veggies} Fruit{Fruit} Breakfast{Breakfast} Coffee{Coffee} Tea{Tea} Mealprep{Meal prep} Clean{Clean} Laundry{Laundry} Dishes{Dishes} Makebed{Make bed} Plants{Plants} Pet{Pet} Chores{Chores} Recycle{Recycle} Family{Family} Friends{Friends} Call{Call} Message{Message} Kids{Kids} Datenight{Date night} Gift{Gift} Volunteer{Volunteer} Travel{Travel} Drive{Drive} Train{Train} Commute{Commute} Explore{Explore} Luggage{Luggage} Map{Map} Beach{Beach} Outdoors{Outdoors} Camp{Camp} City{City} Sail{Sail} Art{Art} Photo{Photo} Games{Games} Piano{Piano} Garden{Garden} Movies{Movies} Craft{Craft} Dance{Dance} Sing{Sing} Puzzle{Puzzle} Nosmoking{No smoking} Noalcohol{No alcohol} Lessphone{Less phone} Nojunkfood{No junk food} Nosugar{No sugar} LessTV{Less TV} Nosnooze{No snooze} other{}}",
+  "@iconName": {
+    "description": "Screen reader names of the habit icons. Save = save money. Train = railway train. Desk = computer work. No spend = a day without spending money. No snooze = get up at the first alarm."
+  },
+  "settings": "Settings",
+  "lookHeader": "LOOK",
+  "theme": "Theme",
+  "themeNeonDark": "Neon dark",
+  "glowColor": "Glow color",
+  "preferencesHeader": "PREFERENCES",
+  "language": "Language",
+  "languageSystem": "Same as phone",
+  "weekStartsOn": "Week starts on",
+  "reminders": "Reminders",
+  "remindersOff": "Off for every habit",
+  "remindersBlocked": "Notifications are blocked. Tap to allow.",
+  "remindersInexact": "May arrive up to an hour late. Tap to ring on time.",
+  "remindersOn": "Rings on this phone at each habit's time",
+  "celebrations": "Celebrations",
+  "celebrationsBody": "A cheer when every habit is done",
+  "yourDataHeader": "YOUR DATA",
+  "archivedHabits": "Archived habits",
+  "addCount": "Add {count}",
+  "@addCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eraseAll": "Erase all habits",
+  "eraseAllTitle": "Erase all habits?",
+  "eraseAllBody": "Every habit and its history is deleted from this device.",
+  "erase": "Erase",
+  "archivedEmpty": "Nothing archived. Archive a habit from its options to pause it without losing its history.",
+  "archivedLabel": "{habit}, archived. Options",
+  "aboutHeader": "ABOUT",
+  "version": "Version",
+  "backupHeader": "BACKUP",
+  "cloudBackup": "Cloud backup",
+  "backupUnsupported": "Available in the Android and iPhone apps",
+  "connected": "Connected",
+  "backupOff": "Off. Your habits stay on this phone.",
+  "connecting": "Connecting…",
+  "connect": "Connect",
+  "disconnect": "Disconnect",
+  "disconnectTitle": "Disconnect {provider}?",
+  "@disconnectTitle": {
+    "description": "provider is 'Google Drive' or 'iCloud' in every message."
+  },
+  "disconnectBody": "Automatic backups stop. Your last backup stays in {provider}, so you can restore it later.",
+  "autoBackup": "Automatic backup",
+  "autoBackupOff": "Only when you tap Back up now",
+  "autoBackupDaily": "When you open the app, if the last backup is older than a day",
+  "autoBackupWeekly": "When you open the app, if the last backup is older than a week",
+  "frequencyOff": "Off",
+  "frequencyDaily": "Daily",
+  "frequencyWeekly": "Weekly",
+  "backUpNow": "Back up now",
+  "backingUp": "Backing up…",
+  "noBackupYet": "No backup yet",
+  "lastBackup": "Last backup: {when}",
+  "dateAndTime": "{date}, {time}",
+  "@dateAndTime": {
+    "description": "date can be 'Today', 'Yesterday' or '21 Nov'."
+  },
+  "restoreFromBackup": "Restore from backup",
+  "restoreFromBackupBody": "Replaces the habits on this phone",
+  "restoreTitle": "Restore backup?",
+  "restoreBody": "The backup from {when} replaces every habit and setting on this phone.",
+  "connectedTo": "Connected to {provider}.",
+  "disconnectedNotice": "Disconnected. Your backup is still there.",
+  "backedUpTo": "Backed up to {provider}.",
+  "noBackupIn": "There is no backup in {provider} yet.",
+  "restoredHabits": "{count, plural, =1{Restored 1 habit from your backup.} other{Restored {count} habits from your backup.}}",
+  "backupFailed": "Something went wrong with the backup. Try again.",
+  "backupAccessDenied": "Google Drive access was not allowed.",
+  "backupSignInCancelled": "Google sign-in was cancelled.",
+  "backupSignInFailed": "Couldn't sign in to Google.",
+  "backupSignInAgain": "Google Drive needs you to sign in again. Open Settings and tap Back up now.",
+  "backupOffline": "Couldn't reach Google Drive. Check your connection and try again.",
+  "backupStorageFull": "Your Google storage is full.",
+  "backupRefused": "Google Drive refused access. Disconnect and connect again in Settings.",
+  "backupServerProblem": "Google Drive had a problem. Try again later.",
+  "backupICloudOff": "iCloud is off. Sign in to iCloud and turn on iCloud Drive in the iPhone Settings app.",
+  "backupICloudProblem": "iCloud had a problem. Try again later.",
+  "backupNotOurs": "This is not a Neon Habit Tracker backup.",
+  "backupNewerVersion": "This backup was made by a newer version of the app. Update the app to restore it.",
+  "backupDamaged": "The backup file is damaged.",
+  "ringOnTimeTitle": "Ring on time?",
+  "ringOnTimeBody": "To ring at the exact minute you picked, Android needs you to allow alarms and reminders for Neon. Without it, reminders can arrive up to an hour late.",
+  "notNow": "Not now",
+  "allow": "Allow",
+  "channelName": "Habit reminders",
+  "@channelName": {
+    "description": "Notification category in Android settings."
+  },
+  "channelDescription": "A nudge at the time you set for each habit",
+  "reminderQuit": "Stay on track. Check in for today.",
+  "reminderAmount": "Time for {amount}. Tap to log it.",
+  "@reminderAmount": {
+    "description": "Notification text. amount includes the unit: '5 km'."
+  },
+  "reminderCheckIn": "Time to check in. Keep your streak going.",
+  "updateTapToCheck": "Tap to check for updates",
+  "updateChecking": "Checking for updates…",
+  "updateLatest": "You have the latest version",
+  "updateAvailable": "Update available. Tap to update.",
+  "updateVersionOut": "Version {version} is out. Tap to update.",
+  "updateDownloading": "Downloading the update…",
+  "updateDownloaded": "Update downloaded. Tap to restart.",
+  "updateFailed": "The update didn't finish. Tap to retry.",
+  "updateFailedSnack": "The update didn't finish. You can try again in Settings.",
+  "updateReadyTitle": "Update ready",
+  "updateReadyBody": "The new version of Neon has downloaded. Restart to finish installing it. Your habits stay just as they are.",
+  "restartNow": "Restart now",
+  "updateNeededTitle": "Update needed",
+  "updateNeededBody": "This version of Neon needs an important fix. Update to keep tracking your habits. Your habits stay just as they are.",
+  "update": "Update",
+  "newVersionTitle": "New version available",
+  "newVersionBody": "A new version of Neon is out with fixes and improvements. Update now, or keep going and update later.",
+  "newVersionNamedBody": "Neon {version} is out with fixes and improvements. Update now, or keep going and update later.",
+  "later": "Later"
+}

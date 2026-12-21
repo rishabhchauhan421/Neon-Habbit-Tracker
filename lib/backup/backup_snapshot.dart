@@ -4,6 +4,14 @@ import 'package:equatable/equatable.dart';
 
 import '../domain/app_settings.dart';
 import '../models/habit.dart';
+import 'cloud_backup_service.dart' show BackupProblem;
+
+/// The downloaded file can't be restored, and why.
+class BackupFileException extends FormatException {
+  const BackupFileException(super.message, this.problem);
+
+  final BackupProblem problem;
+}
 
 /// Everything a backup holds: the habits with their history and the user's
 /// preferences. Backup preferences themselves are not included, so restoring
@@ -44,16 +52,23 @@ class BackupSnapshot extends Equatable {
     try {
       json = jsonDecode(raw);
     } on FormatException {
-      throw const FormatException('The backup file is not valid JSON.');
+      throw const BackupFileException(
+        'The backup file is not valid JSON.',
+        BackupProblem.damaged,
+      );
     }
     if (json is! Map<String, dynamic> || json['app'] != 'neon_habit_tracker') {
-      throw const FormatException('This is not a Neon Habit Tracker backup.');
+      throw const BackupFileException(
+        'This is not a Neon Habit Tracker backup.',
+        BackupProblem.notOurs,
+      );
     }
     final version = json['version'];
     if (version is! int || version > formatVersion) {
-      throw const FormatException(
+      throw const BackupFileException(
         'This backup was made by a newer version of the app. Update the app '
         'to restore it.',
+        BackupProblem.newerVersion,
       );
     }
     try {
@@ -72,7 +87,10 @@ class BackupSnapshot extends Equatable {
         ),
       );
     } on Object {
-      throw const FormatException('The backup file is damaged.');
+      throw const BackupFileException(
+        'The backup file is damaged.',
+        BackupProblem.damaged,
+      );
     }
   }
 

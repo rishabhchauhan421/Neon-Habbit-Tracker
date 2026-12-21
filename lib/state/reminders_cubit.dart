@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../data/habit_repository.dart';
+import '../l10n/l10n.dart';
 import '../reminders/reminder_plan.dart';
 import '../reminders/reminder_scheduler.dart';
 import 'app_clock.dart';
@@ -82,6 +83,7 @@ class RemindersCubit extends Cubit<RemindersState> {
   final _subs = <StreamSubscription<Object?>>[];
   bool _started = false;
   bool? _remindersOn;
+  String? _language;
 
   /// The running sync, and whether another one is wanted after it.
   Future<void>? _syncing;
@@ -91,8 +93,9 @@ class RemindersCubit extends Cubit<RemindersState> {
     if (!state.supported || _started) return;
     _started = true;
     _remindersOn = _settings.state.reminders;
+    _language = _settings.state.language;
     try {
-      await _scheduler.init();
+      await _scheduler.init(resolveL10n(_settings.state.language));
       await _updatePermissions(await _scheduler.check());
     } on Object catch (e) {
       debugPrint('Reminders unavailable: $e');
@@ -101,19 +104,26 @@ class RemindersCubit extends Cubit<RemindersState> {
       ..add(_habits.stream.listen((_) => sync()))
       ..add(
         _settings.stream.listen((s) {
-          if (s.reminders == _remindersOn) return;
-          _remindersOn = s.reminders;
-          sync();
+          if (s.language != _language) {
+            // Pending reminders and the channel name carry the old text.
+            _language = s.language;
+            _remindersOn = s.reminders;
+            refresh();
+          } else if (s.reminders != _remindersOn) {
+            _remindersOn = s.reminders;
+            sync();
+          }
         }),
       );
     await sync();
   }
 
-  /// The app came back: the day, time zone or permissions may have changed.
+  /// The app came back, or the language changed: the day, time zone,
+  /// permissions or text may be different.
   Future<void> refresh() async {
     if (!state.supported || isClosed) return;
     try {
-      await _scheduler.init();
+      await _scheduler.init(resolveL10n(_settings.state.language));
       await _updatePermissions(await _scheduler.check());
     } on Object catch (e) {
       debugPrint('Reminder refresh failed: $e');
@@ -193,6 +203,7 @@ class RemindersCubit extends Cubit<RemindersState> {
     final plan = planReminders(
       _habits.state.habits,
       now: _clock.now,
+      l10n: resolveL10n(_settings.state.language),
       enabled: _settings.state.reminders,
       limit: _scheduler.maxPending,
     );

@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../state/reminders_cubit.dart';
 import '../theme.dart';
 
@@ -38,21 +39,22 @@ class _ReminderWatcherState extends State<ReminderWatcher> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: Neon.surface,
-        title: Text('Ring on time?', style: AppFonts.display(size: 20)),
+        title: Text(
+          context.l10n.ringOnTimeTitle,
+          style: AppFonts.display(size: 20),
+        ),
         content: Text(
-          'To ring at the exact minute you picked, Android needs you to '
-          'allow alarms and reminders for Neon. Without it, reminders can '
-          'arrive up to an hour late.',
+          context.l10n.ringOnTimeBody,
           style: AppFonts.body(size: 14, color: Neon.muted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Not now'),
+            child: Text(context.l10n.notNow),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Allow'),
+            child: Text(context.l10n.allow),
           ),
         ],
       ),

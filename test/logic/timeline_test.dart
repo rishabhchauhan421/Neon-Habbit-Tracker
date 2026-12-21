@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neon_habit_tracker/l10n/l10n.dart';
 import 'package:neon_habit_tracker/logic/dates.dart';
 import 'package:neon_habit_tracker/logic/stats.dart';
 import 'package:neon_habit_tracker/logic/timeline.dart';
@@ -9,14 +10,16 @@ import '../helpers.dart';
 List<TimelineEvent> timelineOf(Habit h, {bool monday = true}) =>
     buildTimeline(HabitStats(h, today, weekStartsMonday: monday));
 
-List<String> titles(Habit h) => [for (final e in timelineOf(h)) e.title];
+List<String> titles(Habit h) => [
+  for (final e in timelineOf(h)) en.eventTitle(e),
+];
 
 void main() {
   group('started', () {
     test('a new habit has only its start', () {
       final events = timelineOf(tickHabit(createdAgo: 10));
       expect(events, [TimelineEvent.started(ago(10))]);
-      expect(events.single.title, 'Habit started');
+      expect(en.eventTitle(events.single), 'Habit started');
     });
 
     test('starts at the earliest log when it predates creation', () {
@@ -29,7 +32,7 @@ void main() {
     test('a 7-day streak is dated on its seventh day', () {
       final h = tickHabit(daysAgo: [1, 2, 3, 4, 5, 6, 7], createdAgo: 10);
       expect(timelineOf(h), [
-        TimelineEvent.streak(ago(1), 7, 'day'),
+        TimelineEvent.streak(ago(1), 7, GoalKind.daily),
         TimelineEvent.started(ago(10)),
       ]);
       expect(titles(h).first, '7-Day Streak!');
@@ -63,7 +66,7 @@ void main() {
       expect(titles(gap), ['Habit started']);
       final filled = gap.withValue(ago(6), 1);
       expect(timelineOf(filled), [
-        TimelineEvent.streak(ago(6), 7, 'day'),
+        TimelineEvent.streak(ago(6), 7, GoalKind.daily),
         TimelineEvent.started(ago(12)),
       ]);
     });
@@ -91,7 +94,10 @@ void main() {
         weeklyDays: 1,
         daysAgo: [0, 7],
       );
-      expect(timelineOf(h).first, TimelineEvent.streak(today, 2, 'week'));
+      expect(
+        timelineOf(h).first,
+        TimelineEvent.streak(today, 2, GoalKind.weekly),
+      );
       expect(titles(h).first, '2-Week Streak!');
     });
 
@@ -111,7 +117,10 @@ void main() {
         weeklyDays: 2,
         daysAgo: [2, 4, 8, 11],
       );
-      expect(timelineOf(h).first, TimelineEvent.streak(ago(2), 2, 'week'));
+      expect(
+        timelineOf(h).first,
+        TimelineEvent.streak(ago(2), 2, GoalKind.weekly),
+      );
     });
 
     test('two months in a row', () {
@@ -120,7 +129,10 @@ void main() {
         monthlyDays: 1,
         daysAgo: [0, 30],
       );
-      expect(timelineOf(h).first, TimelineEvent.streak(today, 2, 'month'));
+      expect(
+        timelineOf(h).first,
+        TimelineEvent.streak(today, 2, GoalKind.monthly),
+      );
       expect(titles(h).first, '2-Month Streak!');
     });
   });
@@ -133,7 +145,7 @@ void main() {
               .withValue(ago(7), 1, note: 'First go');
       expect(timelineOf(h), [
         TimelineEvent.note(ago(1), 'Felt great'),
-        TimelineEvent.streak(ago(1), 7, 'day'),
+        TimelineEvent.streak(ago(1), 7, GoalKind.daily),
         TimelineEvent.note(ago(7), 'First go'),
         TimelineEvent.started(ago(7)),
       ]);

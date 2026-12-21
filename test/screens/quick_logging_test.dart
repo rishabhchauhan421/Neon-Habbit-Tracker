@@ -401,18 +401,19 @@ void main() {
   group('describeLog', () {
     test('tick, count, quit and past days', () {
       final tick = tickHabit(name: 'Piano', daysAgo: [0]);
-      expect(describeLog(tick, today, isToday: true), 'Piano marked done');
+      expect(describeLog(en, tick, today, isToday: true), 'Piano marked done');
       expect(
-        describeLog(tick, ago(1), isToday: false),
+        describeLog(en, tick, ago(1), isToday: false),
         'Piano marked not done for 27 Nov',
       );
       final quit = tickHabit(name: 'No sugar', direction: HabitDirection.quit);
       expect(
-        describeLog(quit, today, isToday: true),
+        describeLog(en, quit, today, isToday: true),
         'No sugar: clean day removed',
       );
       expect(
         describeLog(
+          en,
           steps(values: {0: 600}, target: null),
           today,
           isToday: true,
@@ -420,7 +421,12 @@ void main() {
         'Steps: 600 steps',
       );
       expect(
-        describeLog(measurableHabit(values: {0: 2.5}), today, isToday: true),
+        describeLog(
+          en,
+          measurableHabit(values: {0: 2.5}),
+          today,
+          isToday: true,
+        ),
         'Run: 2.5 / 5 km',
       );
     });
